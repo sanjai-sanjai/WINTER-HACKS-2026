@@ -4,5 +4,17 @@
   "nav.home": "Home",
   "nav.record": "Record",
   "nav.saved": "Saved Recipes",
-  "nav.language": "Language"
+  "nav.language": "Language",
+  "home.title": "Nani cooks. Annapurna remembers.",
+  "home.lede": "Record your family recipe while it is being cooked. Annapurna watches, takes notes and asks when something is unclear — then cooks it with you, step by step.",
+  "home.cta.record": "Record a family recipe",
+  "home.cta.saved": "Open saved recipes",
+  "home.how.title": "How it works",
+  "home.how.1.title": "Record Nani cooking",
+  "home.how.1.body": "Annapurna outlines what is in the pan, listens, writes notes and asks about every \"thoda sa\".",
+  "home.how.2.title": "Get a real recipe book",
+  "home.how.2.body": "Every step with a photo from the video, her own words, and amounts you can actually measure.",
+  "home.how.3.title": "Cook it like her",
+  "home.how.3.body": "Annapurna guides you step by step and checks your pan against hers.",
+  "home.winter": "This winter, save the dishes that only come once a year."
 }
