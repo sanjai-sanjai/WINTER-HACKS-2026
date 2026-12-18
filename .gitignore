@@ -13,3 +13,4 @@ __pycache__/
 .pytest_cache/
 backend/build/
 .aws-sam/
+.env.local
