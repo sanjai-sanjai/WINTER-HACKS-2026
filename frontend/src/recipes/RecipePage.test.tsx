@@ -12,8 +12,11 @@ describe('RecipePage', () => {
     renderAt('/recipes/sample-gajar-halwa', '/recipes/:id', <RecipePage />)
     expect(await screen.findByRole('heading', { name: 'Gajar ka Halwa' })).toBeInTheDocument()
     expect(screen.getByText('Kamla Devi')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /view recipe note/i })).toHaveAttribute('href', '/recipes/sample-gajar-halwa/book')
-    expect(screen.getByRole('link', { name: /let's start cooking/i })).toHaveAttribute('href', '/recipes/sample-gajar-halwa/cook')
+    expect(screen.getByText('Nani · Family cook')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /the story behind this recipe/i })).toBeInTheDocument()
+    expect(screen.getByText(/Gajar ko achhe se ghis lo/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /read recipe book/i })).toHaveAttribute('href', '/recipes/sample-gajar-halwa/book')
+    expect(screen.getByRole('link', { name: /start cooking/i })).toHaveAttribute('href', '/recipes/sample-gajar-halwa/cook')
   })
 
   it('asks for the recipe in the selected language', async () => {

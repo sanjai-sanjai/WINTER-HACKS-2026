@@ -5,8 +5,8 @@ export const SAMPLE_RECIPE: Recipe = {
   dishName: 'Gajar ka Halwa',
   description:
     "Nani's winter gajar ka halwa: red Delhi carrots slow-cooked in full-cream milk and desi ghee until they turn deep orange and glossy, finished with cardamom and dry fruits.",
-  teacher: { name: 'Kamla Devi', relation: 'Nani', photoUrl: '/mock/nani.svg' },
-  heroImageUrl: '/mock/hero.svg',
+  teacher: { name: 'Kamla Devi', relation: 'Nani', photoUrl: '/art/cook-kamla.webp' },
+  heroImageUrl: '/art/dish-halwa.webp',
   videoUrl: '',
   status: 'READY',
   stage: 'DONE',

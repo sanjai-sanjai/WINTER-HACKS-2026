@@ -1,29 +1,42 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useLang, useT } from '../i18n/LanguageProvider'
 import { LANGUAGES, isLangCode } from '../i18n/languages'
+import { Icon, type IconName } from '../ui/icons'
 
-const LINKS = [
-  { to: '/', key: 'nav.home', icon: '🏠', end: true },
-  { to: '/record', key: 'nav.record', icon: '🎥', end: false },
-  { to: '/recipes', key: 'nav.saved', icon: '📖', end: false },
+const TABS: { to: string; key: string; icon: IconName; end: boolean }[] = [
+  { to: '/', key: 'nav.home', icon: 'home', end: true },
+  { to: '/record', key: 'nav.record', icon: 'camera', end: false },
+  { to: '/recipes', key: 'nav.saved', icon: 'books', end: false },
 ]
 
-function LanguageSelect() {
+/** "andaaz se." — lowercase serif with an ember full stop. */
+export function Wordmark({ tone = 'ink' }: { tone?: 'ink' | 'light' }) {
+  const t = useT()
+  return (
+    <span aria-label={t('app.name')} className={`font-display text-[1.7rem] font-bold leading-none ${tone === 'light' ? 'text-white' : 'text-ink'}`}>
+      <span aria-hidden>andaaz se</span>
+      <span aria-hidden className="text-ember-hi">.</span>
+    </span>
+  )
+}
+
+/** Globe + language code; a native select sits on top so phones get their own picker. */
+export function LanguagePicker({ tone = 'ink' }: { tone?: 'ink' | 'light' }) {
   const t = useT()
   const { lang, setLang } = useLang()
   return (
-    <label className="flex items-center gap-1 text-sm">
-      <span aria-hidden>🌐</span>
-      <span className="sr-only">{t('nav.language')}</span>
+    <label className={`relative flex items-center gap-2 rounded-full px-2 py-1.5 ${tone === 'light' ? 'text-white' : 'text-ink'}`}>
+      <Icon name="globe" className="h-7 w-7" />
+      <span className="text-lg font-medium uppercase tracking-wide">{lang}</span>
       <select
         aria-label={t('nav.language')}
         value={lang}
         onChange={(e) => isLangCode(e.target.value) && setLang(e.target.value)}
-        className="rounded-full border border-saffron/40 bg-cream px-3 py-1.5 font-medium text-ink focus:outline-none focus:ring-2 focus:ring-saffron"
+        className="absolute inset-0 cursor-pointer opacity-0"
       >
         {LANGUAGES.map((l) => (
           <option key={l.code} value={l.code}>
-            {l.native}
+            {l.native} · {l.english}
           </option>
         ))}
       </select>
@@ -31,53 +44,63 @@ function LanguageSelect() {
   )
 }
 
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium transition-colors ${
-    isActive ? 'bg-saffron text-white shadow-sm' : 'text-ink/80 hover:bg-saffron/10'
-  }`
+export function BackButton({ tone = 'ink', fallback = '/' }: { tone?: 'ink' | 'light'; fallback?: string }) {
+  const t = useT()
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      aria-label={t('nav.back')}
+      onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(fallback))}
+      className={`-ml-1.5 grid h-10 w-10 place-items-center rounded-full ${tone === 'light' ? 'text-white hover:bg-white/10' : 'text-ink hover:bg-ink/5'}`}
+    >
+      <Icon name="arrowLeft" className="h-7 w-7" />
+    </button>
+  )
+}
 
 export function NavBar() {
   const t = useT()
+  const { pathname } = useLocation()
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-saffron/15 bg-cream/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
-          <NavLink to="/" className="flex items-center gap-2" aria-label={t('app.name')}>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-saffron to-chilli text-lg text-white shadow">
-              🪔
-            </span>
-            <span className="font-display text-2xl text-chilli">{t('app.name')}</span>
+      <header className="sticky top-0 z-40 bg-blush/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center gap-3 px-5 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          {pathname !== '/' && <BackButton />}
+          <NavLink to="/" className="rounded-lg">
+            <Wordmark />
           </NavLink>
-          <nav className="hidden items-center gap-1 sm:flex">
-            {LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
-                <span aria-hidden>{l.icon}</span>
-                {t(l.key)}
-              </NavLink>
-            ))}
-          </nav>
-          <LanguageSelect />
+          <div className="ml-auto">
+            <LanguagePicker />
+          </div>
         </div>
       </header>
-      {/* Bottom tab bar on phones */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-saffron/15 bg-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
-        {LINKS.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={l.end}
-            className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium ${
-                isActive ? 'text-chilli' : 'text-ink/60'
-              }`
-            }
-          >
-            <span aria-hidden className="text-xl">
-              {l.icon}
-            </span>
-            {t(l.key)}
-          </NavLink>
-        ))}
+      <nav
+        aria-label={t('nav.main')}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-blush-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      >
+        <div className="mx-auto flex max-w-2xl justify-around">
+          {TABS.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              end={tab.end}
+              className={({ isActive }) =>
+                `relative flex flex-1 flex-col items-center gap-0.5 pb-3 pt-2.5 text-[0.95rem] font-medium transition-colors ${
+                  isActive ? 'text-ember' : 'text-ink'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon name={tab.icon} className="h-7 w-7" />
+                  {t(tab.key)}
+                  {isActive && <span aria-hidden className="absolute bottom-1 h-[3px] w-16 rounded-full bg-ember" />}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
       </nav>
     </>
   )

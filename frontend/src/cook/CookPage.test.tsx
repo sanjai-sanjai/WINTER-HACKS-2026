@@ -16,11 +16,11 @@ vi.mock('../api', () => ({
 vi.mock('../live/speak', () => ({ speakText: (...a: unknown[]) => speakText(...a) }))
 vi.mock('../vision/DetectionOverlay', () => ({ DetectionOverlay: () => null }))
 vi.mock('../record/useCamera', () => ({
-  useCamera: () => ({ videoRef: { current: null }, stream: {}, error: null, start: vi.fn(), stop: vi.fn(), captureJpeg: () => 'jpeg' }),
+  useCamera: () => ({ videoRef: { current: null }, bindVideo: () => {}, stream: {}, error: null, start: vi.fn(), stop: vi.fn(), captureJpeg: () => 'jpeg' }),
 }))
 
 const recipe = { ...SAMPLE_RECIPE, id: 'r1' }
-const open = () => renderAt('/recipes/r1/cook', '/recipes/:id/cook', <CookPage />)
+const open = () => renderAt('/recipes/r1/cook/live', '/recipes/:id/cook/live', <CookPage />)
 
 describe('CookPage', () => {
   beforeEach(() => {
@@ -44,18 +44,24 @@ describe('CookPage', () => {
     await screen.findByText(/step 1 of 6/i)
     await userEvent.click(screen.getByRole('button', { name: /does mine look right/i }))
     expect(compareStep).toHaveBeenCalledWith('r1', 1, 'jpeg')
-    expect(await screen.findByText(/not yet/i)).toBeInTheDocument()
+    expect(await screen.findByText(/not quite yet/i)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /your pan/i })).toHaveAttribute('src', 'data:image/jpeg;base64,jpeg')
     expect(screen.getByText(/darker brown/)).toBeInTheDocument()
     expect(speakText).toHaveBeenLastCalledWith('Hers is darker brown. Cook 3–4 more minutes.', expect.anything())
   })
 
-  it('last step shows "Ho gaya!" finish card', async () => {
+  it('finishing shows the cooking memory page with her name and your dish photo', async () => {
     open()
     await screen.findByText(/step 1 of 6/i)
     for (let n = 1; n <= 6; n++) {
       await screen.findByText(new RegExp(`step ${n} of 6`, 'i'))
       await userEvent.click(screen.getByRole('button', { name: n === 6 ? /finish/i : /next/i }))
     }
-    expect(await screen.findByText(/ho gaya/i)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /you made a little piece of home/i })).toBeInTheDocument()
+    expect(screen.getByText('6 of 6 steps completed')).toBeInTheDocument()
+    expect(screen.getByText(/Inspired by Nani · Kamla Devi/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /your gajar ka halwa/i })).toHaveAttribute('src', 'data:image/jpeg;base64,jpeg')
+    await userEvent.click(screen.getByRole('button', { name: /save my cooking memory/i }))
+    expect(JSON.parse(localStorage.getItem('andaaz.memories') ?? '[]')[0]).toMatchObject({ recipeId: 'r1' })
   })
 })

@@ -1,14 +1,15 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import type { Step } from '../api/types'
 import { useT } from '../i18n/LanguageProvider'
 import { useRecipe } from '../recipes/useRecipe'
 import { AskNaniPanel } from './AskNaniPanel'
 import { TranslatingChip } from '../recipes/TranslatingChip'
+import { ButtonLink } from '../ui/Button'
+import { Icon } from '../ui/icons'
 
-const PAPER =
-  'bg-paper bg-[repeating-linear-gradient(transparent,transparent_31px,rgba(94,125,58,0.13)_31px,rgba(94,125,58,0.13)_32px)] shadow-[inset_0_0_80px_rgba(139,90,43,0.18),0_20px_40px_-20px_rgba(43,29,20,0.45)]'
+const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 function StepClip({ src, step, onClose }: { src: string; step: Step; onClose(): void }) {
   const t = useT()
@@ -32,7 +33,7 @@ function StepClip({ src, step, onClose }: { src: string; step: Step; onClose(): 
     <div role="dialog" aria-modal aria-label={`${t('book.step')} ${step.index}`} className="fixed inset-0 z-50 grid place-items-center bg-night/85 p-4" onClick={onClose}>
       <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
         <video ref={ref} data-testid="step-clip" src={src} controls playsInline className="w-full rounded-2xl bg-black" />
-        <button onClick={onClose} className="mt-3 w-full rounded-full bg-cream py-3 font-semibold text-ink">
+        <button onClick={onClose} className="mt-3 w-full rounded-2xl bg-paper py-3 text-lg font-semibold text-ink">
           {t('book.close')}
         </button>
       </div>
@@ -45,105 +46,129 @@ export function RecipeBookPage() {
   const t = useT()
   const { recipe, error, loading, replace } = useRecipe(id)
   const [clip, setClip] = useState<Step | null>(null)
+  const [tab, setTab] = useState<'ingredients' | 'method'>('method')
 
-  if (error) return <p className="p-10 text-center text-chilli">{t('recipe.notFound')}</p>
-  if (!recipe) return <div className="mx-auto mt-8 h-96 max-w-3xl animate-pulse rounded-3xl bg-saffron/10" />
+  if (error) return <p className="p-10 text-center text-lg text-ember">{t('recipe.notFound')}</p>
+  if (!recipe) return <div className="mx-5 mt-4 h-96 animate-pulse rounded-3xl bg-ember-wash/60 sm:mx-auto sm:max-w-2xl" />
+
+  const tabClass = (on: boolean) =>
+    `relative flex flex-1 items-center justify-center gap-3 pb-3 pt-1 font-display text-[1.45rem] font-semibold transition ${
+      on ? 'text-ember' : 'text-ink'
+    }`
 
   return (
-    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-5">
+    <main className="mx-auto max-w-2xl px-3 pt-2 sm:px-5">
       <TranslatingChip show={loading} />
-      <Link to={`/recipes/${recipe.id}`} className="text-sm font-medium text-chilli hover:underline">
-        ← {recipe.dishName}
-      </Link>
-
-      {/* Cover page */}
-      <motion.header
-        initial={{ rotateY: -12, opacity: 0 }}
-        animate={{ rotateY: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
-        style={{ transformPerspective: 1200, transformOrigin: 'left center' }}
-        className={`mt-3 rounded-r-3xl rounded-l-md border-l-[10px] border-chilli px-6 py-8 text-center ${PAPER}`}
+      <motion.article
+        aria-label={recipe.dishName}
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+        className="paper rounded-[1.75rem] px-4 pb-6 pt-6 shadow-[0_24px_50px_-30px_rgba(90,40,10,0.55)] ring-1 ring-line/50 sm:px-7"
       >
-        <p className="font-hand text-lg text-ink/60">{t('book.from')}</p>
-        <h1 className="font-display text-4xl leading-tight text-chilli sm:text-5xl">{recipe.dishName}</h1>
-        <div className="mt-4 flex items-center justify-center gap-3">
-          <img src={recipe.teacher.photoUrl} alt={recipe.teacher.name} className="h-14 w-14 rounded-full object-cover ring-4 ring-turmeric" />
-          <p className="font-hand text-xl text-ink/80">
-            {recipe.teacher.relation} — {recipe.teacher.name}
-          </p>
+        <header className="flex items-center gap-5">
+          <img src={recipe.teacher.photoUrl} alt={recipe.teacher.name} className="h-24 w-24 shrink-0 rounded-full object-cover sm:h-28 sm:w-28" />
+          <span aria-hidden className="h-20 w-px shrink-0 bg-ember/60" />
+          <div className="min-w-0">
+            <h1 className="font-display text-[2.3rem] font-bold leading-[1.02] sm:text-5xl">{recipe.dishName}</h1>
+            <p className="mt-1.5 text-lg">
+              {t('book.byline').replace('{relation}', recipe.teacher.relation).replace('{name}', recipe.teacher.name)}
+            </p>
+          </div>
+        </header>
+
+        <div role="tablist" aria-label={recipe.dishName} className="mt-6 flex items-stretch border-b border-ember/40">
+          <button role="tab" type="button" aria-selected={tab === 'ingredients'} onClick={() => setTab('ingredients')} className={tabClass(tab === 'ingredients')}>
+            <Icon name="bowl" className="h-8 w-8" />
+            {t('book.ingredients')}
+            {tab === 'ingredients' && <span aria-hidden className="absolute -bottom-px left-4 right-4 h-1 rounded-full bg-ember" />}
+          </button>
+          <span aria-hidden className="my-2 w-px bg-ember/40" />
+          <button role="tab" type="button" aria-selected={tab === 'method'} onClick={() => setTab('method')} className={tabClass(tab === 'method')}>
+            <Icon name="pot" className="h-8 w-8" />
+            {t('book.method')}
+            {tab === 'method' && <span aria-hidden className="absolute -bottom-px left-4 right-4 h-1 rounded-full bg-ember" />}
+          </button>
         </div>
-        <p className="mx-auto mt-4 max-w-prose font-hand text-lg leading-8 text-ink/80">{recipe.description}</p>
-      </motion.header>
 
-      {/* Ingredients page */}
-      <section className={`mt-6 rounded-3xl px-6 py-6 ${PAPER}`}>
-        <h2 id="ingredients" className="font-display text-3xl text-chilli">
-          {t('book.ingredients')}
-        </h2>
-        <ul aria-labelledby="ingredients" className="mt-3 divide-y divide-dashed divide-saffron/30">
-          {recipe.ingredients.map((ing) => (
-            <li key={ing.name} className="flex flex-wrap items-baseline gap-x-3 py-2.5">
-              <span className="font-hand text-xl text-ink">{ing.name}</span>
-              <span className="ml-auto font-semibold text-chilli">{ing.quantity}</span>
-              {ing.isEstimate && (
-                <span className="rounded-full bg-turmeric/25 px-2 py-0.5 text-xs font-semibold text-ink/70">≈ {t('book.estimate')}</span>
-              )}
-              {ing.originalWords && <span className="w-full text-sm italic text-ink/55">“{ing.originalWords}”</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
+        {tab === 'ingredients' ? (
+          <section role="tabpanel" className="mt-2">
+            <h2 id="ingredients" className="sr-only">
+              {t('book.ingredients')}
+            </h2>
+            <ul aria-labelledby="ingredients" className="divide-y divide-line/70">
+              {recipe.ingredients.map((ing) => (
+                <li key={ing.name} className="py-3.5">
+                  <p className="text-lg">
+                    <span className="font-semibold">{ing.name}</span> · {ing.quantity}
+                  </p>
+                  {ing.isEstimate && <p className="text-sm italic text-ink-soft">{t('book.estimate')}</p>}
+                  {ing.originalWords && <p className="mt-0.5 font-hand text-xl leading-tight text-ink-soft">“{ing.originalWords}”</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <section role="tabpanel" className="mt-6 space-y-6">
+            {recipe.steps.map((s) => (
+              <article key={s.index} aria-label={`${t('book.step')} ${s.index}`}>
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
+                  <div>
+                    <div
+                      className={`relative overflow-hidden rounded-2xl bg-ember-wash ${recipe.videoUrl ? 'cursor-pointer' : ''}`}
+                      onClick={() => recipe.videoUrl && setClip(s)}
+                    >
+                      <img src={s.frameUrl} alt={s.visualCue} className="aspect-[4/3] w-full object-cover" />
+                      {recipe.videoUrl && (
+                        <span aria-hidden className="absolute bottom-2.5 left-2.5 grid h-10 w-10 place-items-center rounded-full border-2 border-white bg-black/25 text-white">
+                          <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5" fill="currentColor">
+                            <path d="M7 4.5v15l12-7.5-12-7.5Z" />
+                          </svg>
+                        </span>
+                      )}
+                    </div>
+                    {recipe.videoUrl && (
+                      <button type="button" onClick={() => setClip(s)} className="mt-2 flex items-center gap-1.5 text-[0.95rem] font-medium text-ember">
+                        <Icon name="play" className="h-5 w-5" />
+                        <span className="border-b border-ember">
+                          {t('book.watch')} · {mmss(s.startSec)}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="border-l-[1.5px] border-ember/50 pl-4">
+                    <p className="font-display text-[1.25rem] font-bold leading-snug sm:text-2xl">
+                      <span className="mr-2 text-ember">{String(s.index).padStart(2, '0')}</span>
+                      {s.instruction}
+                    </p>
+                    {s.visualCue && (
+                      <p className="mt-2 text-[0.98rem] leading-snug text-ink-soft">
+                        {t('book.lookFor')} {s.visualCue}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {s.originalWords && (
+                  <blockquote className="mt-4 rounded-[1.4rem] bg-ember-wash/70 px-5 py-3">
+                    <p className="font-hand text-[1.75rem] leading-tight text-ink">“{s.originalWords}”</p>
+                    <footer className="mt-1 text-right italic text-ink-soft">
+                      — {t('book.originalWords').replace('{relation}', recipe.teacher.relation)}
+                    </footer>
+                  </blockquote>
+                )}
+              </article>
+            ))}
+          </section>
+        )}
 
-      {/* Steps */}
-      <h2 className="mt-10 text-center font-display text-3xl text-chilli">{t('book.method')}</h2>
-      <div className="mt-4 space-y-8">
-        {recipe.steps.map((s, i) => (
-          <motion.article
-            key={s.index}
-            aria-label={`${t('book.step')} ${s.index}`}
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            className={`grid gap-5 rounded-3xl px-5 py-6 sm:grid-cols-[minmax(0,15rem)_1fr] ${PAPER}`}
-          >
-            <figure className={`relative mx-auto w-full max-w-xs bg-white p-2 pb-8 shadow-lg ${i % 2 ? 'rotate-2' : '-rotate-2'}`}>
-              <span aria-hidden className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[-4deg] bg-turmeric/60" />
-              <img src={s.frameUrl} alt={s.visualCue} className="aspect-[4/3] w-full object-cover" />
-              <figcaption className="absolute inset-x-0 bottom-1.5 text-center font-hand text-sm text-ink/70">{s.visualCue}</figcaption>
-            </figure>
-            <div>
-              <p className="font-display text-xl text-saffron">
-                {t('book.step')} {s.index}
-              </p>
-              <p className="mt-1 font-hand text-xl leading-8 text-ink">{s.instruction}</p>
-              {s.originalWords && (
-                <blockquote className="mt-3 border-l-4 border-turmeric pl-3 font-hand text-lg italic text-ink/70">
-                  “{s.originalWords}” <span className="not-italic text-ink/50">— {recipe.teacher.relation}</span>
-                </blockquote>
-              )}
-              {recipe.videoUrl && (
-                <button
-                  onClick={() => setClip(s)}
-                  className="mt-4 rounded-full bg-white px-4 py-2 text-sm font-semibold text-chilli ring-1 ring-saffron/40 hover:bg-saffron/10"
-                >
-                  ▶ {t('book.watch')}
-                </button>
-              )}
-            </div>
-          </motion.article>
-        ))}
-      </div>
+        <div className="mt-7 border-t border-line/70 pt-5">
+          <AskNaniPanel recipe={recipe} onUpdated={replace} />
+        </div>
+      </motion.article>
 
-      <div className="mt-10">
-        <AskNaniPanel recipe={recipe} onUpdated={replace} />
-      </div>
-
-      <Link
-        to={`/recipes/${recipe.id}/cook`}
-        className="mt-8 flex items-center justify-center gap-2 rounded-3xl bg-gradient-to-r from-saffron to-chilli px-6 py-5 text-lg font-semibold text-white shadow-lg"
-      >
-        👩‍🍳 {t('recipe.startCooking')}
-      </Link>
+      <ButtonLink to={`/recipes/${recipe.id}/cook`} icon="pot" trail="arrowRight" className="mt-5 w-full">
+        {t('recipe.startCooking')}
+      </ButtonLink>
 
       {clip && <StepClip src={recipe.videoUrl} step={clip} onClose={() => setClip(null)} />}
     </main>

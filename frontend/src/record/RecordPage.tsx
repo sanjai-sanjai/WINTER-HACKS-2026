@@ -11,11 +11,13 @@ import { shouldAskQuestion } from '../live/questionFilter'
 import { createSilenceDetector } from '../live/silence'
 import { speakText } from '../live/speak'
 import { useTranscribeStream } from '../live/useTranscribeStream'
+import { BackButton, Wordmark } from '../app/NavBar'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/icons'
 import { DetectionOverlay } from '../vision/DetectionOverlay'
 import { CameraErrorCard } from './CameraErrorCard'
 import { dataUrlToBlob, loadDraft } from './draft'
-import { NotesPanel } from './NotesPanel'
+import { IngredientsPanel, NotesPanel } from './NotesPanel'
 import { QuestionBubble } from './QuestionBubble'
 import { useCamera } from './useCamera'
 import { useRecorder } from './useRecorder'
@@ -49,6 +51,9 @@ export function RecordPage({ transcript }: { transcript?: TranscriptSource }) {
   const [mood, setMood] = useState<AnnapurnaMood>('idle')
   const [progress, setProgress] = useState(0)
   const blobRef = useRef<Blob | null>(null)
+  const [voiceOn, setVoiceOn] = useState(true)
+  const voiceRef = useRef(true)
+  voiceRef.current = voiceOn
 
   // Live state the observe loop reads without re-creating itself.
   const live = useRef({ notes: [] as LiveNote[], qa: [] as LiveQA[], lastQuestionAt: -999, elapsed: 0 })
@@ -81,7 +86,8 @@ export function RecordPage({ transcript }: { transcript?: TranscriptSource }) {
         live.current.lastQuestionAt = at
         setQuestion(q)
         setMood('asking')
-        speakText(q, api).finally(() => setMood('listening'))
+        if (voiceRef.current) speakText(q, api).finally(() => setMood('listening'))
+        else window.setTimeout(() => setMood('listening'), 2500)
         window.setTimeout(() => setQuestion((cur) => (cur === q ? null : cur)), 12000)
       } else if (live.current.notes.length > before) {
         flashMood('noticing')
@@ -181,35 +187,63 @@ export function RecordPage({ transcript }: { transcript?: TranscriptSource }) {
 
   if (!draft) return <Navigate to="/record" replace />
 
+  const recording = phase === 'recording'
+  const statusLine = recording
+    ? listening.status === 'error'
+      ? t('live.status.watching')
+      : listening.status === 'live'
+        ? t('live.status.listening')
+        : t('live.status.connecting')
+    : t('live.status.ready')
+
   return (
-    <main className="fixed inset-0 overflow-hidden bg-black text-cream">
-      <video ref={cam.videoRef} className="absolute inset-0 h-full w-full object-cover" playsInline muted autoPlay />
-      <DetectionOverlay videoRef={cam.videoRef} enabled={!!cam.stream && phase !== 'uploading'} extraLabels={ingredients} />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/70 to-transparent" />
+    <main className="fixed inset-0 overflow-hidden bg-black text-white">
+      <video ref={cam.bindVideo} className="absolute inset-0 h-full w-full object-cover" playsInline muted autoPlay />
+      <DetectionOverlay videoRef={cam.videoRef} enabled={!!cam.stream && phase !== 'uploading'} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-black/65 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 to-transparent" />
 
-      {/* Annapurna + her notes, top-left */}
-      <div className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex max-h-[58%] w-[min(62%,22rem)] flex-col gap-2 lg:w-96">
-        <div className="flex items-start gap-2">
-          <AnnapurnaAvatar mood={mood} size="sm" />
-          <div className="pt-1">
-            <p className="font-display text-xl leading-none text-marigold drop-shadow">Annapurna</p>
-            <p className="mt-1 text-xs text-cream/80">
-              {draft.dishName} · {draft.teacherRelation}
-            </p>
-          </div>
+      {/* Top bar: back · wordmark · REC timer · listening mic */}
+      <header className="absolute inset-x-0 top-0 flex items-center gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <BackButton tone="light" fallback="/record" />
+        <Wordmark tone="light" />
+        <div className="ml-auto flex items-center gap-4">
+          {recording && (
+            <span className="flex items-center gap-2 text-xl font-medium tabular-nums" aria-label={`${t('live.rec')} ${fmt(rec.elapsedSec)}`}>
+              <motion.span className="h-3.5 w-3.5 rounded-full bg-[#ff3b30]" animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />
+              {t('live.rec')} {fmt(rec.elapsedSec)}
+            </span>
+          )}
+          <span
+            title={t(`live.listen.${recording ? listening.status === 'off' ? 'connecting' : listening.status : 'connecting'}`)}
+            className={`grid h-10 w-10 place-items-center ${recording && listening.status === 'live' ? 'text-white' : 'text-white/45'}`}
+          >
+            <Icon name="mic" className="h-7 w-7" />
+          </span>
         </div>
-        {phase !== 'ready' && <NotesPanel notes={notes} />}
-      </div>
+      </header>
 
-      {/* Her question, top-right on phones */}
-      <div className="absolute right-3 top-[max(5.5rem,env(safe-area-inset-top))] flex justify-end lg:top-6">
-        <QuestionBubble question={question} />
+      {/* Annapurna + status, question, notes (left) and ingredients (right) */}
+      <div className="absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] px-4">
+        <div className="flex items-center gap-3">
+          <AnnapurnaAvatar mood={mood} size="sm" className="sm:h-20! sm:w-20!" />
+          <span className="flex items-center gap-2 text-base text-white/95 drop-shadow">
+            <Icon name="wave" className={`h-6 w-6 ${recording ? 'animate-pulse' : ''}`} />
+            {statusLine}
+          </span>
+        </div>
+        <div className="mt-2 flex justify-center">
+          <QuestionBubble question={question} />
+        </div>
+        <div className="mt-3 flex items-start justify-between gap-3">
+          <div className="max-h-[38vh] w-[min(52%,17rem)]">{phase !== 'ready' && <NotesPanel notes={notes} />}</div>
+          <IngredientsPanel items={ingredients} />
+        </div>
       </div>
 
       {cam.error && (
         <div className="absolute inset-0 grid place-items-center bg-night/90 p-5">
-          <CameraErrorCard error={cam.error} onRetry={cam.start} />
+          <CameraErrorCard error={cam.error} onRetry={() => cam.start()} />
         </div>
       )}
 
@@ -217,9 +251,9 @@ export function RecordPage({ transcript }: { transcript?: TranscriptSource }) {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute inset-x-4 bottom-32 mx-auto max-w-md rounded-3xl bg-cream/95 p-4 text-ink shadow-2xl"
+          className="absolute inset-x-4 bottom-48 mx-auto flex max-w-md items-start gap-3 rounded-3xl bg-paper/95 p-4 text-ink shadow-2xl"
         >
-          {t('live.intro')}
+          <span className="text-[1.05rem] leading-snug">{t('live.intro')}</span>
         </motion.div>
       )}
 
@@ -229,68 +263,62 @@ export function RecordPage({ transcript }: { transcript?: TranscriptSource }) {
             <AnnapurnaAvatar mood="thinking" size="md" />
             {phase === 'uploading' ? (
               <>
-                <p className="font-display text-2xl text-marigold">{t('live.uploading')}</p>
+                <p className="font-display text-2xl font-bold">{t('live.uploading')}</p>
                 <div className="h-3 w-64 overflow-hidden rounded-full bg-white/15">
-                  <motion.div className="h-full bg-marigold" animate={{ width: `${progress}%` }} />
+                  <motion.div className="h-full bg-ember-hi" animate={{ width: `${progress}%` }} />
                 </div>
               </>
             ) : (
               <>
                 <p role="alert">{t('live.uploadFailed')}</p>
-                <Button onClick={upload}>{t('live.retryUpload')}</Button>
+                <Button size="md" onClick={upload}>
+                  {t('live.retryUpload')}
+                </Button>
               </>
             )}
           </div>
         </div>
       )}
 
-      {/* Bottom controls */}
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        {phase === 'ready' ? (
-          <>
-            <Button variant="ghost" className="text-cream!" onClick={() => navigate('/record')}>
-              ← {t('live.backToSetup')}
-            </Button>
+      {/* Bottom controls: her voice · record/stop · flip camera */}
+      {(phase === 'ready' || recording) && (
+        <div className="absolute inset-x-0 bottom-0 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {recording && rec.elapsedSec >= WARN_SEC && <p className="mb-2 text-center text-sm text-white/85">{t('live.longWarning')}</p>}
+          <div className="mx-auto flex max-w-md items-center justify-between px-10">
             <button
-              onClick={startRecording}
-              disabled={!cam.stream}
-              aria-label={t('live.start')}
-              className="grid h-20 w-20 place-items-center rounded-full border-4 border-cream/90 transition active:scale-90 disabled:opacity-40"
+              type="button"
+              onClick={() => setVoiceOn((v) => !v)}
+              aria-pressed={voiceOn}
+              aria-label={t('live.voice')}
+              className={`grid h-14 w-14 place-items-center rounded-full ${voiceOn ? 'text-white' : 'text-white/45'}`}
             >
-              <span className="h-14 w-14 rounded-full bg-chilli" />
+              <Icon name="speaker" className="h-8 w-8" />
             </button>
-            <span className="w-16" />
-          </>
-        ) : phase === 'recording' ? (
-          <>
-            <span className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 font-mono text-lg tabular-nums">
-              <motion.span
-                className="h-3 w-3 rounded-full bg-chilli"
-                animate={{ opacity: [1, 0.2, 1] }}
-                transition={{ duration: 1.2, repeat: Infinity }}
-              />
-              {fmt(rec.elapsedSec)}
-              {listening.status !== 'off' && (
-                <span
-                  title={t(`live.listen.${listening.status}`)}
-                  aria-label={t(`live.listen.${listening.status}`)}
-                  className={`ml-1 text-base ${listening.status === 'live' ? '' : 'opacity-40'}`}
-                >
-                  {listening.status === 'error' ? '🔇' : '🎙️'}
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                onClick={recording ? stop : startRecording}
+                disabled={!recording && !cam.stream}
+                aria-label={recording ? t('live.stop') : t('live.start')}
+                className="grid h-[5.5rem] w-[5.5rem] place-items-center rounded-full bg-white/90 p-[5px] shadow-2xl transition active:scale-90 disabled:opacity-40"
+              >
+                <span className="grid h-full w-full place-items-center rounded-full bg-[#e5251b]">
+                  {recording ? <span className="h-8 w-8 rounded-md bg-white" /> : null}
                 </span>
-              )}
-            </span>
+              </button>
+              <span className="text-lg font-medium drop-shadow">{recording ? t('live.stop') : t('live.start')}</span>
+            </div>
             <button
-              onClick={stop}
-              aria-label={t('live.stop')}
-              className="grid h-20 w-20 place-items-center rounded-full border-4 border-cream/90 transition active:scale-90"
+              type="button"
+              onClick={() => cam.flip()}
+              disabled={recording}
+              aria-label={t('live.flip')}
+              className="grid h-14 w-14 place-items-center rounded-full text-white disabled:opacity-35"
             >
-              <span className="h-8 w-8 rounded-lg bg-chilli" />
+              <Icon name="flip" className="h-9 w-9" />
             </button>
-            <span className="w-16 text-right text-xs text-cream/80">{rec.elapsedSec >= WARN_SEC ? t('live.longWarning') : ''}</span>
-          </>
-        ) : null}
-      </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

@@ -4,12 +4,14 @@ import { api } from '../api'
 import type { Recipe } from '../api/types'
 import { useT } from '../i18n/LanguageProvider'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/icons'
 
 export function AskNaniPanel({ recipe, onUpdated }: { recipe: Recipe; onUpdated(r: Recipe): void }) {
   const t = useT()
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<'ok' | 'fail' | null>(null)
+  const [open, setOpen] = useState(false)
 
   const filled = Object.entries(answers).filter(([, a]) => a.trim())
 
@@ -28,35 +30,52 @@ export function AskNaniPanel({ recipe, onUpdated }: { recipe: Recipe; onUpdated(
     }
   }
 
+  const name = recipe.teacher.relation
+  const first = recipe.openQuestions[0]
   return (
-    <section aria-labelledby="ask-nani" className="rounded-3xl border-2 border-dashed border-cardamom/50 bg-cardamom/5 p-5">
-      <h2 id="ask-nani" className="font-hand text-2xl font-bold text-cardamom">
-        💬 {t('book.askTitle').replace('{name}', recipe.teacher.relation)}
-      </h2>
-      <p className="mt-1 text-sm text-ink/70">{t('book.askBody')}</p>
-      {recipe.openQuestions.length === 0 ? (
-        <p className="mt-3 font-hand text-lg text-cardamom">{t('book.askNone')}</p>
-      ) : (
+    <section aria-labelledby="ask-nani" className="rounded-2xl bg-[#eef0e2] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <Icon name="question" className="h-11 w-11 shrink-0 text-ember" />
+        <span aria-hidden className="h-12 w-px shrink-0 bg-ember/50" />
+        <div className="min-w-0 flex-1 basis-40">
+          <h2 id="ask-nani" className="font-display text-[1.5rem] font-bold leading-tight">
+            {t('book.askTitle').replace('{name}', name)}
+          </h2>
+          <p className="text-[0.98rem]">{first ? first.questionEn : t('book.askNone')}</p>
+        </div>
+        {recipe.openQuestions.length > 0 && !open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="ml-auto flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-[#4f5a2e] px-3.5 py-2 text-[0.95rem] font-medium text-[#3e4724]"
+          >
+            {t('book.addAnswer').replace('{name}', name)}
+            <Icon name="chevronRight" className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      {open && <p className="mt-3 text-[0.95rem] text-ink-soft">{t('book.askBody')}</p>}
+      {!open || recipe.openQuestions.length === 0 ? null : (
         <ul className="mt-4 space-y-4">
           {recipe.openQuestions.map((q) => (
             <li key={q.id}>
               <label className="block">
-                <span className="block font-semibold">{q.questionHi}</span>
-                <span className="block text-sm text-ink/60">{q.questionEn}</span>
+                <span className="block text-lg font-semibold">{q.questionHi}</span>
+                <span className="block text-ink-soft">{q.questionEn}</span>
                 <input
                   aria-label={q.questionEn}
                   value={answers[q.id] ?? ''}
                   onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
                   placeholder={t('book.answerPlaceholder')}
-                  className="mt-2 w-full rounded-2xl border-2 border-cardamom/25 bg-white px-4 py-2.5 outline-none focus:border-cardamom"
+                  className="mt-2 w-full rounded-2xl border-[1.5px] border-line bg-paper px-4 py-3 text-lg outline-none focus:border-ember"
                 />
               </label>
             </li>
           ))}
         </ul>
       )}
-      {recipe.openQuestions.length > 0 && (
-        <Button className="mt-4" onClick={submit} disabled={!filled.length || saving}>
+      {open && recipe.openQuestions.length > 0 && (
+        <Button size="md" className="mt-4" onClick={submit} disabled={!filled.length || saving}>
           {saving ? t('book.updating') : t('book.update')}
         </Button>
       )}
@@ -67,7 +86,7 @@ export function AskNaniPanel({ recipe, onUpdated }: { recipe: Recipe; onUpdated(
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={`mt-3 rounded-full px-4 py-2 text-center font-medium ${toast === 'ok' ? 'bg-cardamom text-white' : 'bg-chilli text-white'}`}
+            className={`mt-3 rounded-full px-4 py-2 text-center font-medium ${toast === 'ok' ? 'bg-leaf text-white' : 'bg-ember text-white'}`}
           >
             {toast === 'ok' ? `✨ ${t('book.updated')}` : t('book.updateFailed')}
           </motion.p>

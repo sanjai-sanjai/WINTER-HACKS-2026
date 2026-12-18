@@ -36,4 +36,16 @@ describe('useCamera', () => {
     )
     expect(result.current.error).toBeNull()
   })
+
+  it('flips between rear and front cameras, stopping the old stream', async () => {
+    const stopTrack = vi.fn()
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: stopTrack }] })
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true })
+    const { result } = renderHook(() => useCamera())
+    await act(() => result.current.start())
+    await act(() => result.current.flip())
+    expect(stopTrack).toHaveBeenCalled()
+    expect(getUserMedia).toHaveBeenLastCalledWith(expect.objectContaining({ video: expect.objectContaining({ facingMode: 'user' }) }))
+    expect(result.current.facing).toBe('user')
+  })
 })

@@ -36,5 +36,8 @@ describe('ProcessingPage', () => {
     expect(items[0]).toHaveAttribute('data-state', 'done')
     expect(items[2]).toHaveAttribute('data-state', 'active')
     expect(items[3]).toHaveAttribute('data-state', 'waiting')
+    expect(screen.getByText('3 of 5 stages')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByRole('link', { name: /go to my recipes/i })).toHaveAttribute('href', '/recipes')
   })
 })

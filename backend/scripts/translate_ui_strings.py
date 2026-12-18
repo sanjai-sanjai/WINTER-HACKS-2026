@@ -53,7 +53,9 @@ def nova_translate(bedrock, model_id, items, lang):
     prompt = (
         f"Translate these app UI strings from English to {NAMES[lang]} for a warm Indian family cooking app. "
         "Keep EXACTLY unchanged (same spelling, Latin script): Andaaz Se, Annapurna, Nani, Dadi, and every {placeholder} in braces. "
-        "Use natural word order and normal spacing around them. Reply with ONLY a JSON object with the same keys.\n"
+        "Use natural word order and normal spacing around them. Everything else must be in the native script of "
+        f"{NAMES[lang]} (never English words written in Latin letters, never Hinglish). "
+        "'{n} of {total}' means a count such as '2 of 6'. Reply with ONLY a JSON object with the same keys.\n"
         + json.dumps(items, ensure_ascii=False)
     )
     r = bedrock.converse(modelId=model_id, messages=[{"role": "user", "content": [{"text": prompt}]}], inferenceConfig={"maxTokens": 4000, "temperature": 0.2})
@@ -96,8 +98,23 @@ def main():
 
     folder = root / "frontend/src/i18n/strings"
     en = json.loads((folder / "en.json").read_text(encoding="utf8"))
-    for lang in sys.argv[1:] or LANGS:
-        out = translate_strings(en, lang, plain, as_html, natural_fn)
+    args = sys.argv[1:]
+    changed_only = "--changed" in args
+    langs = [a for a in args if not a.startswith("--")] or LANGS
+    if changed_only:
+        # Only keys that are new or whose English changed since the last commit; the rest (and hand fixes) stay.
+        import subprocess
+        old_en = json.loads(subprocess.run(["git", "show", "HEAD:frontend/src/i18n/strings/en.json"], cwd=root,
+                                           capture_output=True, text=True, encoding="utf8", check=True).stdout)
+        todo = {k: v for k, v in en.items() if old_en.get(k) != v}
+        print("changed keys:", len(todo))
+    for lang in langs:
+        if changed_only:
+            current = json.loads((folder / f"{lang}.json").read_text(encoding="utf8"))
+            fresh = translate_strings(todo, lang, plain, as_html, natural_fn) if todo else {}
+            out = {k: fresh.get(k, current.get(k, en[k])) for k in en}
+        else:
+            out = translate_strings(en, lang, plain, as_html, natural_fn)
         (folder / f"{lang}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
         print("wrote", lang, len(out))
 

@@ -9,13 +9,14 @@ import { RecipePage } from '../recipes/RecipePage'
 import { SavedRecipesPage } from '../recipes/SavedRecipesPage'
 import { RecipeBookPage } from '../recipe-book/RecipeBookPage'
 import { CookPage } from '../cook/CookPage'
+import { PrepPage } from '../cook/PrepPage'
 
 export function AppRoutes() {
   return (
     <Routes>
       {/* Full-screen camera experiences sit outside the nav layout */}
       <Route path="/record/live/:draftId" element={<RecordPage />} />
-      <Route path="/recipes/:id/cook" element={<CookPage />} />
+      <Route path="/recipes/:id/cook/live" element={<CookPage />} />
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/record" element={<RecordSetupPage />} />
@@ -23,6 +24,7 @@ export function AppRoutes() {
         <Route path="/recipes/:id" element={<RecipePage />} />
         <Route path="/recipes/:id/processing" element={<ProcessingPage />} />
         <Route path="/recipes/:id/book" element={<RecipeBookPage />} />
+        <Route path="/recipes/:id/cook" element={<PrepPage />} />
       </Route>
     </Routes>
   )

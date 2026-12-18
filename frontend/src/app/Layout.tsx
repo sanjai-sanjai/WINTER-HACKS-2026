@@ -6,7 +6,7 @@ import { NavBar } from './NavBar'
 export function Layout() {
   const location = useLocation()
   return (
-    <div className="min-h-screen pb-20 sm:pb-0">
+    <div className="min-h-screen pb-28">
       <NavBar />
       <AnimatePresence mode="wait">
         <PageTransition key={location.pathname}>

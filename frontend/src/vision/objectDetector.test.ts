@@ -17,3 +17,12 @@ describe('toOverlayBox', () => {
     expect(toOverlayBox({ x: 1, y: 1, w: 1, h: 1 }, 0, 0, 375, 667)).toEqual({ x: 0, y: 0, w: 0, h: 0 })
   })
 })
+
+describe('isKitchenLabel', () => {
+  it('keeps utensils and raw ingredients but drops Western dishes it mistakes Indian food for', async () => {
+    const { isKitchenLabel } = await import('./objectDetector')
+    expect(isKitchenLabel('bowl')).toBe(true)
+    expect(isKitchenLabel('carrot')).toBe(true)
+    for (const wrong of ['pizza', 'donut', 'cake', 'sandwich', 'person']) expect(isKitchenLabel(wrong)).toBe(false)
+  })
+})

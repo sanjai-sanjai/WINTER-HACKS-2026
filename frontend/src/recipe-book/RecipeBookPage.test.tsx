@@ -22,8 +22,18 @@ describe('RecipeBookPage', () => {
     answerQuestions.mockReset()
   })
 
+  it('opens on Method and switches to Ingredients', async () => {
+    open()
+    expect(await screen.findByRole('tab', { name: /method/i })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Nani’s recipe · Kamla Devi')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: /ingredients/i }))
+    expect(screen.getByRole('tab', { name: /ingredients/i })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('article', { name: /step 1/i })).toBeNull()
+  })
+
   it('renders estimate badge only for isEstimate ingredients', async () => {
     open()
+    await userEvent.click(await screen.findByRole('tab', { name: /ingredients/i }))
     const list = await screen.findByRole('list', { name: /ingredients/i })
     const items = within(list).getAllByRole('listitem')
     recipe.ingredients.forEach((ing, i) => {
@@ -50,6 +60,7 @@ describe('RecipeBookPage', () => {
   it('submitting answers calls api.answerQuestions with ids and shows updated version', async () => {
     answerQuestions.mockResolvedValue({ ...recipe, version: 2, openQuestions: recipe.openQuestions.slice(1) })
     open()
+    await userEvent.click(await screen.findByRole('button', { name: /add nani’s answer/i }))
     const box = await screen.findByLabelText(recipe.openQuestions[0].questionEn)
     await userEvent.type(box, 'bees minute')
     await userEvent.click(screen.getByRole('button', { name: /update recipe/i }))

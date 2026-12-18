@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { Icon } from '../ui/icons'
 
 export function QuestionBubble({ question }: { question: string | null }) {
   return (
@@ -7,14 +8,14 @@ export function QuestionBubble({ question }: { question: string | null }) {
         <motion.div
           key={question}
           role="status"
-          initial={{ opacity: 0, scale: 0.6, x: -20 }}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-          className="relative max-w-[16rem] rounded-3xl rounded-tl-md bg-cream px-4 py-3 font-medium text-ink shadow-2xl"
+          initial={{ opacity: 0, scale: 0.7, y: -8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.9 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+          className="flex max-w-[22rem] items-start gap-2.5 rounded-[1.4rem] bg-paper/95 px-4 py-2.5 text-[1.05rem] font-medium leading-snug text-ink shadow-2xl"
         >
-          <span className="mb-0.5 block text-xs font-semibold text-saffron">Annapurna asks</span>
-          {question}
+          <Icon name="speaker" className="mt-0.5 h-5 w-5 shrink-0 text-ember-hi" />
+          <span>{question}</span>
         </motion.div>
       )}
     </AnimatePresence>

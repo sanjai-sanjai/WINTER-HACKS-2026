@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type CameraError = 'denied' | 'unsupported' | 'failed'
+export type Facing = 'environment' | 'user'
 
 export function useCamera() {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [error, setError] = useState<CameraError | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const [facing, setFacing] = useState<Facing>('environment')
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -14,18 +16,19 @@ export function useCamera() {
     setStream(null)
   }, [])
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (want: Facing = 'environment') => {
     if (!navigator.mediaDevices?.getUserMedia) {
       setError('unsupported')
       return
     }
     try {
       const s = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: want, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: { echoCancellation: true, noiseSuppression: true },
       })
       streamRef.current = s
       setStream(s)
+      setFacing(want)
       setError(null)
     } catch (e) {
       const name = (e as { name?: string }).name
@@ -33,14 +36,20 @@ export function useCamera() {
     }
   }, [])
 
-  // Attach the stream to whichever <video> currently holds the ref.
+  // The <video> may mount after the stream arrives (e.g. a page still loading), so track it as state.
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
+  const bindVideo = useCallback((el: HTMLVideoElement | null) => {
+    videoRef.current = el
+    setVideoEl(el)
+  }, [])
+
+  // Attach the stream to whichever <video> is on the page now.
   useEffect(() => {
-    const v = videoRef.current
-    if (v && stream && v.srcObject !== stream) {
-      v.srcObject = stream
-      Promise.resolve().then(() => v.play()).catch(() => {})
+    if (videoEl && stream && videoEl.srcObject !== stream) {
+      videoEl.srcObject = stream
+      Promise.resolve().then(() => videoEl.play()).catch(() => {})
     }
-  }, [stream])
+  }, [stream, videoEl])
 
   useEffect(() => stop, [stop])
 
@@ -56,5 +65,12 @@ export function useCamera() {
     return canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? ''
   }, [])
 
-  return { videoRef, stream, error, start, stop, captureJpeg }
+  /** Switch rear ⇄ front camera (only between recordings: a recorder can't change streams mid-way). */
+  const flip = useCallback(async () => {
+    const next: Facing = facing === 'environment' ? 'user' : 'environment'
+    stop()
+    await start(next)
+  }, [facing, start, stop])
+
+  return { videoRef, bindVideo, stream, error, start, stop, captureJpeg, facing, flip }
 }

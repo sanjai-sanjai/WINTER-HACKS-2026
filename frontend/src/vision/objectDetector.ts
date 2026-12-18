@@ -18,11 +18,16 @@ const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPI
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'
 
-/** COCO labels that matter in a kitchen; everything else (person, chair…) is noise on screen. */
+/**
+ * COCO labels that matter in a kitchen; everything else (person, chair…) is noise on screen.
+ * Western dishes (pizza, cake, donut, sandwich) are left out: the model calls halwa and laddoos those.
+ */
 const KITCHEN = new Set([
   'bowl', 'cup', 'spoon', 'knife', 'fork', 'bottle', 'wine glass', 'carrot', 'broccoli', 'banana', 'apple',
-  'orange', 'sandwich', 'pizza', 'donut', 'cake', 'oven', 'microwave', 'sink', 'refrigerator', 'dining table',
+  'orange', 'oven', 'microwave', 'sink', 'refrigerator',
 ])
+
+export const isKitchenLabel = (label: string) => KITCHEN.has(label)
 
 export async function createDetector() {
   // Loaded on demand so the heavy WASM bundle only ships to the camera screens.
@@ -44,7 +49,7 @@ export async function createDetector() {
       return res.detections.flatMap((d) => {
         const c = d.categories[0]
         const b = d.boundingBox
-        if (!c || !b || !KITCHEN.has(c.categoryName)) return []
+        if (!c || !b || !isKitchenLabel(c.categoryName)) return []
         return [{ label: c.categoryName, score: c.score, box: { x: b.originX, y: b.originY, w: b.width, h: b.height } }]
       })
     },

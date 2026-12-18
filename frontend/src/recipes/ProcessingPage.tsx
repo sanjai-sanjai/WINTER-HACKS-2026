@@ -1,11 +1,11 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { AnnapurnaAvatar } from '../annapurna/AnnapurnaAvatar'
+import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import { PIPELINE_STAGES, type Recipe } from '../api/types'
 import { useT } from '../i18n/LanguageProvider'
-import { Button } from '../ui/Button'
+import { Button, ButtonLink } from '../ui/Button'
+import { Icon } from '../ui/icons'
 
 const POLL_MS = 3000
 const STAGE_KEYS: Record<string, string> = {
@@ -14,6 +14,24 @@ const STAGE_KEYS: Record<string, string> = {
   WRITING: 'processing.stage.write',
   PHOTOS: 'processing.stage.photos',
   DONE: 'processing.stage.done',
+}
+
+function StageMark({ state }: { state: 'done' | 'active' | 'waiting' }) {
+  if (state === 'done')
+    return (
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-leaf text-white">
+        <Icon name="check" className="h-5 w-5" strokeWidth={2.6} />
+      </span>
+    )
+  if (state === 'active')
+    return (
+      <motion.span
+        className="block h-9 w-9 rounded-full border-[3.5px] border-ember border-r-transparent"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
+      />
+    )
+  return <span className="block h-8 w-8 rounded-full border-2 border-line" />
 }
 
 function Celebration() {
@@ -66,65 +84,98 @@ export function ProcessingPage() {
 
   const ready = recipe?.status === 'READY'
   const failed = recipe?.status === 'FAILED'
-  const current = recipe ? PIPELINE_STAGES.indexOf(recipe.stage) : 0
+  const current = ready ? PIPELINE_STAGES.length : recipe ? PIPELINE_STAGES.indexOf(recipe.stage) : 0
+  const percent = ready ? 100 : Math.round(((current + 0.5) / PIPELINE_STAGES.length) * 100)
+  const who = recipe ? `${recipe.teacher.relation}’s ${recipe.dishName}` : ''
 
   return (
-    <main className="relative mx-auto flex max-w-lg flex-col items-center px-5 py-10 text-center">
+    <main className="relative mx-auto max-w-2xl px-5 pt-3">
       {ready && <Celebration />}
-      <AnnapurnaAvatar mood={ready ? 'happy' : failed ? 'thinking' : 'thinking'} size="lg" className="h-40! w-40!" />
       {ready ? (
-        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-4">
-          <h1 className="font-display text-3xl text-chilli">{t('processing.ready')}</h1>
-          <p className="mt-2 text-ink/75">{t('processing.readyBody')}</p>
-          <Link
-            to={`/recipes/${id}`}
-            className="mt-6 inline-flex rounded-full bg-gradient-to-r from-saffron to-chilli px-7 py-4 text-lg font-semibold text-white shadow-lg"
-          >
-            📖 {t('processing.view')}
-          </Link>
+        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <h1 className="font-display text-[2.6rem] font-bold leading-[1.02] sm:text-6xl">{t('processing.ready')}</h1>
+          <p className="mt-2 text-lg">{t('processing.readyBody')}</p>
         </motion.div>
       ) : failed ? (
-        <div className="mt-4" role="alert">
-          <h1 className="font-display text-3xl text-chilli">{t('processing.failed')}</h1>
-          <p className="mt-2 text-ink/80">{recipe?.error}</p>
-          <Button className="mt-6" onClick={retry}>
-            {t('processing.retry')}
-          </Button>
+        <div role="alert">
+          <h1 className="font-display text-[2.4rem] font-bold leading-[1.05]">{t('processing.failed')}</h1>
+          <p className="mt-2 text-lg text-ink-soft">{recipe?.error}</p>
         </div>
       ) : (
         <>
-          <h1 className="mt-4 font-display text-3xl text-chilli">{t('processing.title')}</h1>
-          <p className="mt-1 text-ink/70">{t('processing.body')}</p>
+          <h1 className="font-display text-[2.6rem] font-bold leading-[1.02] sm:text-6xl">{t('processing.title')}</h1>
+          <p className="mt-2 text-lg">{who && t('processing.who').replace('{who}', who)}</p>
         </>
       )}
 
-      {!failed && (
-        <ol className="mt-8 w-full space-y-2 text-left">
-          {PIPELINE_STAGES.map((s, i) => {
-            const state = ready || i < current ? 'done' : i === current ? 'active' : 'waiting'
-            return (
-              <li
-                key={s}
-                data-state={state}
-                className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition ${
-                  state === 'active' ? 'bg-white shadow-md ring-2 ring-saffron/40' : state === 'done' ? 'bg-cardamom/10' : 'bg-white/50 text-ink/50'
-                }`}
-              >
-                <span className="grid h-7 w-7 place-items-center rounded-full text-sm">
-                  {state === 'done' ? '✅' : state === 'active' ? (
-                    <motion.span
-                      className="block h-4 w-4 rounded-full border-2 border-saffron border-t-transparent"
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}
-                    />
-                  ) : '○'}
-                </span>
-                {t(STAGE_KEYS[s])}
-              </li>
-            )
-          })}
-        </ol>
+      <img src="/art/annapurna-writing.webp" alt="" width={858} height={546} className="mt-4 block w-full select-none" draggable={false} />
+
+      {failed ? (
+        <Button className="mt-6 w-full" trail="arrowRight" onClick={retry}>
+          {t('processing.retry')}
+        </Button>
+      ) : (
+        <section className="mt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-[1.7rem] font-bold">{t('processing.building')}</h2>
+            <span className="text-lg">
+              {t('processing.stageOf')
+                .replace('{n}', String(Math.min(current + 1, PIPELINE_STAGES.length)))
+                .replace('{total}', String(PIPELINE_STAGES.length))}
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label={t('processing.building')}
+            className="mt-2 h-7 overflow-hidden rounded-full bg-ember-wash"
+          >
+            <motion.div
+              className="flex h-full items-center justify-end rounded-full bg-gradient-to-r from-ember to-ember-hi pr-3 text-sm font-semibold text-white"
+              initial={false}
+              animate={{ width: `${Math.max(percent, 12)}%` }}
+              transition={{ duration: 0.8 }}
+            >
+              {percent}%
+            </motion.div>
+          </div>
+
+          <ol className="mt-5 pl-6">
+            {PIPELINE_STAGES.map((s, i) => {
+              const state = i < current ? 'done' : i === current ? 'active' : 'waiting'
+              return (
+                <li key={s} data-state={state} className="relative flex gap-5 pb-5 last:pb-0">
+                  {i < PIPELINE_STAGES.length - 1 && <span aria-hidden className="absolute left-[17px] top-10 h-[calc(100%-2.75rem)] w-px bg-line" />}
+                  <span className="grid w-9 shrink-0 place-items-center">
+                    <StageMark state={state} />
+                  </span>
+                  <span>
+                    <span className={`block text-xl font-semibold ${state === 'active' ? 'text-ember' : ''}`}>{t(STAGE_KEYS[s])}</span>
+                    <span className="block text-ink-soft">{t(`${STAGE_KEYS[s]}.sub`)}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
       )}
+
+      <div className="mt-6 border-t border-line/70 pt-5">
+        {ready ? (
+          <ButtonLink to={`/recipes/${id}`} icon="book" trail="arrowRight" className="w-full">
+            {t('processing.view')}
+          </ButtonLink>
+        ) : (
+          <>
+            <p className="text-center text-lg">{t('processing.comeBack')}</p>
+            <ButtonLink to="/recipes" variant="outline" icon="books" className="mt-4 w-full justify-center">
+              {t('processing.toRecipes')}
+            </ButtonLink>
+          </>
+        )}
+      </div>
     </main>
   )
 }
