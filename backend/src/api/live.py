@@ -14,7 +14,8 @@ You see one camera frame and hear what she said in the last few seconds.
 Reply with ONLY a JSON object: {"notes":[{"text":string,"kind":"ingredient"|"technique"|"tip"}],"ingredients":[string],"question":string|null}
 Rules:
 - notes: at most 3, short English (under 12 words), keep Hindi cooking words as she says them (e.g. "thoda sa ghee — about 2 tbsp"). Only NEW facts not already in the notes list. Empty list if nothing new.
-- ingredients: exact names of ingredients or vessels you can SEE right now (e.g. "grated carrot", "ghee", "kadhai").
+- ingredients: every ingredient she NAMES in what she just said (Hindi or English, e.g. "doodh" -> "milk (doodh)") plus ingredients or vessels you can SEE right now (e.g. "grated carrot", "ghee", "kadhai").
+- When she names an ingredient with an amount, also add a note of kind "ingredient" with her words, e.g. "Cheeni — 'ek katori' (about 1 cup)".
 - question: only when a real gap matters for a beginner — an unmeasured amount, a time, a flame level, or how to tell when it is done — and she is not already explaining it. One short, respectful Hinglish question addressed to Nani, e.g. "Nani, doodh kitni der tak pakana hai?". Otherwise null.
 - Never invent quantities as facts; say "about" for estimates."""
 

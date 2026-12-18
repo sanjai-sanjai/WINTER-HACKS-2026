@@ -32,11 +32,15 @@ def handler(event, _ctx):
     store.update(rid, stage="WATCHING")
     fmt = FORMATS.get(str(event.get("videoMime", "")).split(";")[0], "mp4")
     video = {"format": fmt, "source": {"s3Location": {"uri": f"s3://{os.environ['BUCKET_NAME']}/{event['videoKey']}"}}}
-    text = converse(os.environ["VIDEO_MODEL_ID"], SYSTEM, [{"video": video}, {"text": f"Dish: {item.get('dishName', '')}"}], max_tokens=3000, temperature=0.2)
-    data = parse_json_loose(text)
-    steps = data.get("steps") if data else None
-    if not isinstance(steps, list) or not steps:
-        raise NoCookingSeen("Video analysis returned no steps")
+    steps = []
+    for temperature in (0.2, 0.6):  # one retry: Nova sometimes answers in prose instead of JSON
+        text = converse(os.environ["VIDEO_MODEL_ID"], SYSTEM, [{"video": video}, {"text": f"Dish: {item.get('dishName', '')}"}], max_tokens=3000, temperature=temperature)
+        data = parse_json_loose(text)
+        steps = data.get("steps") if data else None
+        if isinstance(steps, list) and steps:
+            break
+        steps = []
+    # No steps seen: the recipe writer still builds the recipe from what she said (build_recipe fails only if both are empty).
     clean = [
         {
             "startSec": float(s.get("startSec") or 0),

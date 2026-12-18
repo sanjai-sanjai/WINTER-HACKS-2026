@@ -91,16 +91,18 @@ def test_analyze_video_sends_s3_video_and_returns_steps(fakes, monkeypatch):
     assert store.get("r1")["stage"] == "WATCHING"
 
 
-def test_analyze_video_bad_output_raises(fakes, monkeypatch):
+def test_analyze_video_without_steps_retries_then_lets_the_recipe_come_from_her_words(fakes, monkeypatch):
     store, _, _ = fakes
     r = new_recipe("r1", "H", "K", "Nani", "video/mp4", "t")
     r["durationSec"] = 60
     store.create(r)
-    monkeypatch.setattr(deps, "bedrock", lambda: FakeBedrock("sorry"))
+    fake = FakeBedrock("sorry")
+    monkeypatch.setattr(deps, "bedrock", lambda: fake)
     monkeypatch.setenv("VIDEO_MODEL_ID", "m")
     monkeypatch.setenv("BUCKET_NAME", "bkt")
-    with pytest.raises(ValueError):
-        analyze_video.handler({"recipeId": "r1", "videoKey": "videos/r1", "videoMime": "video/mp4"}, None)
+    out = analyze_video.handler({"recipeId": "r1", "videoKey": "videos/r1", "videoMime": "video/mp4"}, None)
+    assert out["videoSteps"] == []
+    assert len(fake.calls) == 2
 
 
 def test_pipeline_stage_names_match_frontend_contract():

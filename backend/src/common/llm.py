@@ -54,10 +54,15 @@ def image_block(jpeg_bytes):
 
 
 def converse(model_id, system, content_blocks, max_tokens=600, temperature=0.3):
+    # Nova 2 Lite ignores the system prompt when a video or image is attached and just answers the last text,
+    # so the rules also ride at the end of the user turn (kept in `system` too for text-only calls).
+    media = [b for b in content_blocks if "text" not in b]
+    texts = [b["text"] for b in content_blocks if "text" in b]
+    content = media + [{"text": "\n\n".join([system, *texts])}]
     resp = deps.bedrock().converse(
         modelId=model_id,
         system=[{"text": system}],
-        messages=[{"role": "user", "content": content_blocks}],
+        messages=[{"role": "user", "content": content}],
         inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
     )
     return "".join(c.get("text", "") for c in resp["output"]["message"]["content"])
