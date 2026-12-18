@@ -111,3 +111,14 @@ def test_pipeline_stage_names_match_frontend_contract():
     src = "".join(p.read_text(encoding="utf8") for p in (pathlib.Path(__file__).parents[1] / "src").rglob("*.py"))
     used = set(re.findall(r'stage="([A-Z]+)"', src))
     assert used and used <= allowed, used - allowed
+
+
+def test_no_cooking_seen_gets_a_message_saying_what_to_film():
+    import json as _json
+
+    from pipeline.mark_failed import friendly_error
+
+    cause = _json.dumps({"errorMessage": "Video analysis returned no steps", "errorType": "NoCookingSeen"})
+    msg = friendly_error("NoCookingSeen", cause)
+    assert "couldn't see any cooking" in msg
+    assert "pan" in msg

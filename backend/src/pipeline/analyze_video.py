@@ -19,6 +19,10 @@ class VideoTooLong(Exception):
     pass
 
 
+class NoCookingSeen(ValueError):
+    """Nova found no cooking steps: the camera wasn't on the pan, or the clip is too short."""
+
+
 def handler(event, _ctx):
     rid = event["recipeId"]
     store = deps.store()
@@ -32,7 +36,7 @@ def handler(event, _ctx):
     data = parse_json_loose(text)
     steps = data.get("steps") if data else None
     if not isinstance(steps, list) or not steps:
-        raise ValueError("Video analysis returned no steps")
+        raise NoCookingSeen("Video analysis returned no steps")
     clean = [
         {
             "startSec": float(s.get("startSec") or 0),
