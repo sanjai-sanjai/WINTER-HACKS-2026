@@ -37,6 +37,9 @@ class FakeMedia:
     def presign_get(self, key, expires=86400):
         return f"https://get/{key}" if key else ""
 
+    def get_bytes(self, key):
+        return b"NANI-FRAME:" + key.encode()
+
 
 class FakeSfn:
     def __init__(self):

@@ -134,3 +134,23 @@ def handler(event, _ctx):
         openQuestions=data["openQuestions"],
     )
     return {"recipeId": rid, "stepCount": len(data["steps"])}
+
+
+REVISE_SYSTEM = """You are Annapurna updating a family recipe after Nani answered some questions.
+Use her answers to replace estimates and vague steps. When an answer gives an exact amount, set isEstimate=false and put her words in originalWords.
+Keep everything else (step order, times, her quotes, visual cues) unless an answer changes it. Return the full recipe. openQuestions: return an empty list."""
+
+
+def revise_recipe(item: dict, qa: list) -> RecipeDraft:
+    from strands import Agent
+    from strands.models import BedrockModel
+
+    current = {k: item.get(k) for k in ("dishName", "description", "ingredients")}
+    current["steps"] = [{k: v for k, v in s.items() if k != "frameKey"} for s in item.get("steps", [])]
+    agent = Agent(
+        model=BedrockModel(model_id=os.environ["AGENT_MODEL_ID"], region_name=os.environ.get("BEDROCK_REGION") or os.environ.get("AWS_REGION")),
+        system_prompt=REVISE_SYSTEM,
+        callback_handler=None,
+    )
+    prompt = f"Current recipe:\n{json.dumps(current, ensure_ascii=False)}\n\nNani's answers:\n{json.dumps(qa, ensure_ascii=False)}"
+    return agent.structured_output(RecipeDraft, prompt)
