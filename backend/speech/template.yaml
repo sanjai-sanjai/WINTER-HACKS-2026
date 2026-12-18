@@ -1,0 +1,73 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Andaaz Se speech services (Transcribe + Translate) — lives in the account whose plan allows them.
+
+Parameters:
+  TrustedRoleArn:
+    Type: String
+    Description: The main stack's Lambda role (other account) allowed to borrow Transcribe/Translate here.
+  MediaBucketName:
+    Type: String
+    Description: The main stack's media bucket (other account) holding the recordings.
+
+Resources:
+  SpeechRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: andaaz-speech
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Ref TrustedRoleArn }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: andaaz-speech
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob, translate:TranslateText]
+                Resource: '*'
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:aws:s3:::${MediaBucketName}/videos/*'
+
+  # Live listening in the browser (Transcribe Streaming) with guest access, no login.
+  IdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      AllowUnauthenticatedIdentities: true
+
+  GuestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: cognito-identity.amazonaws.com }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals: { 'cognito-identity.amazonaws.com:aud': !Ref IdentityPool }
+              ForAnyValue:StringLike: { 'cognito-identity.amazonaws.com:amr': unauthenticated }
+      Policies:
+        - PolicyName: andaaz-guest-transcribe
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [transcribe:StartStreamTranscriptionWebSocket, transcribe:StartStreamTranscription]
+                Resource: '*'
+
+  IdentityPoolRoles:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId: !Ref IdentityPool
+      Roles: { unauthenticated: !GetAtt GuestRole.Arn }
+
+Outputs:
+  SpeechRoleArn:
+    Value: !GetAtt SpeechRole.Arn
+  IdentityPoolId:
+    Value: !Ref IdentityPool

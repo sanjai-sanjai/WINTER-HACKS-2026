@@ -1,6 +1,7 @@
 """Batch Transcribe (hi-IN, handles Hinglish) for the full recording."""
 import json
 import os
+import urllib.request
 import uuid
 
 from common import deps
@@ -23,15 +24,17 @@ def start(event, _ctx):
         LanguageCode="hi-IN",
         MediaFormat=MEDIA_FORMATS.get(str(event.get("videoMime", "")).split(";")[0], "mp4"),
         Media={"MediaFileUri": f"s3://{bucket}/{event['videoKey']}"},
-        OutputBucketName=bucket,
-        OutputKey=f"transcripts/{rid}.json",
     )
-    return {"jobName": name, "transcriptKey": f"transcripts/{rid}.json"}
+    # Transcribe keeps the output itself (it may run in another account); we fetch it by URI when done.
+    return {"jobName": name}
 
 
 def status(event, _ctx):
     job = deps.transcribe().get_transcription_job(TranscriptionJobName=event["jobName"])["TranscriptionJob"]
-    return {**event, "status": job["TranscriptionJobStatus"]}
+    out = {**event, "status": job["TranscriptionJobStatus"]}
+    if out["status"] == "COMPLETED":
+        out["transcriptUri"] = job["Transcript"]["TranscriptFileUri"]
+    return out
 
 
 def segments_from_transcribe(data):
@@ -59,6 +62,10 @@ def segments_from_transcribe(data):
     return segs
 
 
+def _fetch_json(uri):
+    with urllib.request.urlopen(uri, timeout=30) as r:
+        return json.loads(r.read())
+
+
 def collect(event, _ctx):
-    raw = deps.media().get_bytes(event["transcriptKey"])
-    return {"segments": segments_from_transcribe(json.loads(raw))}
+    return {"segments": segments_from_transcribe(_fetch_json(event["transcriptUri"]))}

@@ -6,3 +6,4 @@ profile = "team"
 resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
+parameter_overrides = "SpeechRoleArn=arn:aws:iam::435665234944:role/andaaz-speech"

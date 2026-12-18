@@ -12,6 +12,10 @@ Parameters:
   AgentModelId:
     Type: String
     Default: global.amazon.nova-2-lite-v1:0
+  SpeechRoleArn:
+    Type: String
+    Default: ''
+    Description: Role in another account to borrow Transcribe/Translate from (empty = use this account).
   FfmpegLayerArn:
     Type: String
     Default: ''
@@ -19,6 +23,7 @@ Parameters:
 
 Conditions:
   HasFfmpeg: !Not [!Equals [!Ref FfmpegLayerArn, '']]
+  HasSpeechRole: !Not [!Equals [!Ref SpeechRoleArn, '']]
 
 Globals:
   Function:
@@ -35,6 +40,7 @@ Globals:
         VIDEO_MODEL_ID: !Ref VideoModelId
         AGENT_MODEL_ID: !Ref AgentModelId
         BEDROCK_REGION: !Ref AWS::Region
+        SPEECH_ROLE_ARN: !Ref SpeechRoleArn
 
 Resources:
   # ---------- storage ----------
@@ -52,6 +58,20 @@ Resources:
             AllowedOrigins: ['*']
             AllowedHeaders: ['*']
             MaxAge: 3600
+
+  MediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: HasSpeechRole
+    Properties:
+      Bucket: !Ref MediaBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SpeechAccountReadsRecordings
+            Effect: Allow
+            Principal: { AWS: !Ref SpeechRoleArn }
+            Action: s3:GetObject
+            Resource: !Sub '${MediaBucket.Arn}/videos/*'
 
   RecipesTable:
     Type: AWS::DynamoDB::Table
@@ -89,6 +109,12 @@ Resources:
               - Effect: Allow
                 Action: [polly:SynthesizeSpeech, translate:TranslateText, transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
                 Resource: '*'
+              - !If
+                - HasSpeechRole
+                - Effect: Allow
+                  Action: sts:AssumeRole
+                  Resource: !Ref SpeechRoleArn
+                - !Ref AWS::NoValue
               - Effect: Allow
                 Action: states:StartExecution
                 Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:andaaz-pipeline'
@@ -229,43 +255,10 @@ Resources:
         - LambdaInvokePolicy: { FunctionName: !Ref FinalizeFn }
         - LambdaInvokePolicy: { FunctionName: !Ref MarkFailedFn }
 
-  # ---------- browser-side live listening (Transcribe Streaming, guest access) ----------
-  IdentityPool:
-    Type: AWS::Cognito::IdentityPool
-    Properties:
-      AllowUnauthenticatedIdentities: true
-
-  GuestRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal: { Federated: cognito-identity.amazonaws.com }
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals: { 'cognito-identity.amazonaws.com:aud': !Ref IdentityPool }
-              ForAnyValue:StringLike: { 'cognito-identity.amazonaws.com:amr': unauthenticated }
-      Policies:
-        - PolicyName: andaaz-guest-transcribe
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: [transcribe:StartStreamTranscriptionWebSocket, transcribe:StartStreamTranscription]
-                Resource: '*'
-
-  IdentityPoolRoles:
-    Type: AWS::Cognito::IdentityPoolRoleAttachment
-    Properties:
-      IdentityPoolId: !Ref IdentityPool
-      Roles: { unauthenticated: !GetAtt GuestRole.Arn }
-
 Outputs:
   ApiUrl:
     Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com'
-  IdentityPoolId:
-    Value: !Ref IdentityPool
+  AppRoleArn:
+    Value: !GetAtt AppRole.Arn
   MediaBucketName:
     Value: !Ref MediaBucket
