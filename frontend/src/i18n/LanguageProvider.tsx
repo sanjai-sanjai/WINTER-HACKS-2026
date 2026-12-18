@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { isLangCode, type LangCode } from './languages'
 
 type StringTable = Record<string, string>
@@ -35,6 +35,11 @@ export function LanguageProvider({
   strings?: Strings
 }) {
   const [lang, setLangState] = useState<LangCode>(() => initialLang ?? readStored() ?? 'en')
+  // Keep <html lang/dir> in step with the language, including a language restored on first load.
+  useLayoutEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'
+  }, [lang])
 
   const setLang = useCallback((l: LangCode) => {
     setLangState(l)

@@ -50,3 +50,10 @@ describe('LanguageProvider', () => {
     expect(localStorage.getItem('andaaz.lang')).toBe('hi')
   })
 })
+
+it('applies a saved language to <html lang/dir> on first load', () => {
+  localStorage.setItem('andaaz.lang', 'ur')
+  render(<LanguageProvider><span /></LanguageProvider>)
+  expect(document.documentElement.lang).toBe('ur')
+  expect(document.documentElement.dir).toBe('rtl')
+})
