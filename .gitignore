@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.aws-sam/
+backend/build/
+__pycache__/
+*.pyc
+.superpowers/
+.DS_Store
