@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SAMPLE_RECIPE } from '../api/mockData'
 import { renderAt } from '../test/renderWithApp'
@@ -32,10 +32,10 @@ describe('CookPage', () => {
   it('Next advances and speaks step instruction', async () => {
     open()
     expect(await screen.findByText(/step 1 of 6/i)).toBeInTheDocument()
-    expect(speakText).toHaveBeenLastCalledWith(recipe.steps[0].instruction, expect.anything())
+    await waitFor(() => expect(speakText).toHaveBeenLastCalledWith(recipe.steps[0].instruction, expect.anything()))
     await userEvent.click(screen.getByRole('button', { name: /next/i }))
     expect(await screen.findByText(/step 2 of 6/i)).toBeInTheDocument()
-    expect(speakText).toHaveBeenLastCalledWith(recipe.steps[1].instruction, expect.anything())
+    await waitFor(() => expect(speakText).toHaveBeenLastCalledWith(recipe.steps[1].instruction, expect.anything()))
   })
 
   it('compare shows not_yet verdict and advice', async () => {
