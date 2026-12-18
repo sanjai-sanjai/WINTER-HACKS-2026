@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnnapurnaAvatar } from '../annapurna/AnnapurnaAvatar'
 import { useT } from '../i18n/LanguageProvider'
 import { Button } from '../ui/Button'
 import { fileToSmallDataUrl, saveDraft } from './draft'
+import { prewarmVision } from '../vision/objectDetector'
 
 const RELATIONS = ['Nani', 'Dadi', 'Maa', 'Mausi', 'Bua', 'Papa']
 
@@ -14,6 +15,8 @@ export function RecordSetupPage() {
   const [teacherName, setTeacherName] = useState('')
   const [teacherRelation, setTeacherRelation] = useState('Nani')
   const [photo, setPhoto] = useState('')
+
+  useEffect(prewarmVision, [])
 
   const ready = dishName.trim() && teacherName.trim() && photo
 
