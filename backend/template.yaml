@@ -1,0 +1,271 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Andaaz Se — Annapurna keeps Nani's recipes (Winter Hacks 2026)
+
+Parameters:
+  LiveModelId:
+    Type: String
+    Default: global.amazon.nova-2-lite-v1:0
+  VideoModelId:
+    Type: String
+    Default: global.amazon.nova-2-lite-v1:0
+  AgentModelId:
+    Type: String
+    Default: global.amazon.nova-2-lite-v1:0
+  FfmpegLayerArn:
+    Type: String
+    Default: ''
+    Description: Optional Lambda layer with /opt/bin/ffmpeg (step photos). Empty = recipes without step photos.
+
+Conditions:
+  HasFfmpeg: !Not [!Equals [!Ref FfmpegLayerArn, '']]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: build/
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref RecipesTable
+        BUCKET_NAME: !Ref MediaBucket
+        LIVE_MODEL_ID: !Ref LiveModelId
+        VIDEO_MODEL_ID: !Ref VideoModelId
+        AGENT_MODEL_ID: !Ref AgentModelId
+        BEDROCK_REGION: !Ref AWS::Region
+
+Resources:
+  # ---------- storage ----------
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [GET, PUT, HEAD]
+            AllowedOrigins: ['*']
+            AllowedHeaders: ['*']
+            MaxAge: 3600
+
+  RecipesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+
+  # ---------- one role for every function (hackathon scope) ----------
+  AppRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: andaaz-app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Scan, dynamodb:Query]
+                Resource: !GetAtt RecipesTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:ListBucket]
+                Resource: [!GetAtt MediaBucket.Arn, !Sub '${MediaBucket.Arn}/*']
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream, bedrock:Converse, bedrock:ConverseStream]
+                Resource: '*'
+              - Effect: Allow
+                Action: [polly:SynthesizeSpeech, translate:TranslateText, transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+                Resource: '*'
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:andaaz-pipeline'
+
+  # ---------- HTTP API ----------
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  CreateRecipeFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.recipes.create
+      Role: !GetAtt AppRole.Arn
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /recipes } } }
+
+  FinishRecipeFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.recipes.finish
+      Role: !GetAtt AppRole.Arn
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:andaaz-pipeline'
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/recipes/{id}/finish" } } }
+
+  ListRecipesFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.recipes.list_
+      Role: !GetAtt AppRole.Arn
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /recipes } } }
+
+  GetRecipeFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.recipes.get
+      Role: !GetAtt AppRole.Arn
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/recipes/{id}" } } }
+
+  ObserveFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.live.observe
+      Role: !GetAtt AppRole.Arn
+      MemorySize: 1024
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /live/observe } } }
+
+  SpeakFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.live.speak
+      Role: !GetAtt AppRole.Arn
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /speak } } }
+
+  CompareFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.compare.handler
+      Role: !GetAtt AppRole.Arn
+      MemorySize: 1024
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/recipes/{id}/steps/{index}/compare" } } }
+
+  AnswersFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.answers.handler
+      Role: !GetAtt AppRole.Arn
+      MemorySize: 1024
+      Timeout: 29
+      Events: { Http: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/recipes/{id}/answers" } } }
+
+  # ---------- recipe pipeline ----------
+  StartTranscribeFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.transcribe.start, Role: !GetAtt AppRole.Arn }
+
+  TranscribeStatusFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.transcribe.status, Role: !GetAtt AppRole.Arn }
+
+  CollectTranscriptFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.transcribe.collect, Role: !GetAtt AppRole.Arn }
+
+  AnalyzeVideoFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.analyze_video.handler, Role: !GetAtt AppRole.Arn, Timeout: 600, MemorySize: 1024 }
+
+  WriteRecipeFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.build_recipe.handler, Role: !GetAtt AppRole.Arn, Timeout: 600, MemorySize: 1024 }
+
+  ExtractFramesFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: pipeline.extract_frames.handler
+      Role: !GetAtt AppRole.Arn
+      Timeout: 300
+      MemorySize: 2048
+      EphemeralStorage: { Size: 2048 }
+      Layers: !If [HasFfmpeg, [!Ref FfmpegLayerArn], !Ref AWS::NoValue]
+
+  FinalizeFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.finalize.handler, Role: !GetAtt AppRole.Arn }
+
+  MarkFailedFn:
+    Type: AWS::Serverless::Function
+    Properties: { Handler: pipeline.mark_failed.handler, Role: !GetAtt AppRole.Arn }
+
+  Pipeline:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: andaaz-pipeline
+      DefinitionUri: statemachine/pipeline.asl.json
+      DefinitionSubstitutions:
+        StartTranscribeArn: !GetAtt StartTranscribeFn.Arn
+        TranscribeStatusArn: !GetAtt TranscribeStatusFn.Arn
+        CollectTranscriptArn: !GetAtt CollectTranscriptFn.Arn
+        AnalyzeVideoArn: !GetAtt AnalyzeVideoFn.Arn
+        WriteRecipeArn: !GetAtt WriteRecipeFn.Arn
+        ExtractFramesArn: !GetAtt ExtractFramesFn.Arn
+        FinalizeArn: !GetAtt FinalizeFn.Arn
+        MarkFailedArn: !GetAtt MarkFailedFn.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref StartTranscribeFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref TranscribeStatusFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref CollectTranscriptFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref AnalyzeVideoFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref WriteRecipeFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref ExtractFramesFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref FinalizeFn }
+        - LambdaInvokePolicy: { FunctionName: !Ref MarkFailedFn }
+
+  # ---------- browser-side live listening (Transcribe Streaming, guest access) ----------
+  IdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      AllowUnauthenticatedIdentities: true
+
+  GuestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: cognito-identity.amazonaws.com }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals: { 'cognito-identity.amazonaws.com:aud': !Ref IdentityPool }
+              ForAnyValue:StringLike: { 'cognito-identity.amazonaws.com:amr': unauthenticated }
+      Policies:
+        - PolicyName: andaaz-guest-transcribe
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [transcribe:StartStreamTranscriptionWebSocket, transcribe:StartStreamTranscription]
+                Resource: '*'
+
+  IdentityPoolRoles:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId: !Ref IdentityPool
+      Roles: { unauthenticated: !GetAtt GuestRole.Arn }
+
+Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com'
+  IdentityPoolId:
+    Value: !Ref IdentityPool
+  MediaBucketName:
+    Value: !Ref MediaBucket

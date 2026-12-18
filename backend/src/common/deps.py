@@ -3,6 +3,7 @@ import os
 from functools import lru_cache
 
 import boto3
+from botocore.config import Config
 
 
 @lru_cache(maxsize=None)
@@ -38,8 +39,15 @@ def translate():
     return _client("translate")
 
 
+@lru_cache(maxsize=None)
 def s3():
-    return _client("s3")
+    # Regional endpoint + SigV4: a new bucket outside us-east-1 redirects global-endpoint uploads, which breaks browser PUTs.
+    region = os.environ.get("AWS_REGION", "ap-south-1")
+    return boto3.client(
+        "s3",
+        region_name=region,
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
 
 
 def transcribe():
