@@ -5,6 +5,9 @@ import { Placeholder } from './Placeholder'
 import { HomePage } from '../home/HomePage'
 import { RecordSetupPage } from '../record/RecordSetupPage'
 import { RecordPage } from '../record/RecordPage'
+import { ProcessingPage } from '../recipes/ProcessingPage'
+import { RecipePage } from '../recipes/RecipePage'
+import { SavedRecipesPage } from '../recipes/SavedRecipesPage'
 
 export function AppRoutes() {
   return (
@@ -15,9 +18,9 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/record" element={<RecordSetupPage />} />
-        <Route path="/recipes" element={<Placeholder name="Saved Recipes" />} />
-        <Route path="/recipes/:id" element={<Placeholder name="Recipe" />} />
-        <Route path="/recipes/:id/processing" element={<Placeholder name="Processing" />} />
+        <Route path="/recipes" element={<SavedRecipesPage />} />
+        <Route path="/recipes/:id" element={<RecipePage />} />
+        <Route path="/recipes/:id/processing" element={<ProcessingPage />} />
         <Route path="/recipes/:id/book" element={<Placeholder name="Recipe book" />} />
       </Route>
     </Routes>

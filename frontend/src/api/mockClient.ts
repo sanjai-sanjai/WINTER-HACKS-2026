@@ -20,6 +20,13 @@ function load(): Stored {
   return { recipes: [structuredClone(SAMPLE_RECIPE)], processingStartedAt: {} }
 }
 
+const blobToDataUrl = (b: Blob) =>
+  new Promise<string>((resolve) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.readAsDataURL(b)
+  })
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const delay = () => (import.meta.env.MODE === 'test' ? Promise.resolve() : wait(250))
 
@@ -71,7 +78,9 @@ export function createMockClient(): ApiClient {
         await delay()
         onProgress?.(pct)
       }
-      if (typeof URL.createObjectURL === 'function') uploads.set(url, URL.createObjectURL(blob))
+      // Small images persist as data URLs (survive reloads); videos only live for this page session.
+      if (blob.type.startsWith('image/') && blob.size < 1_000_000) uploads.set(url, await blobToDataUrl(blob))
+      else if (typeof URL.createObjectURL === 'function') uploads.set(url, URL.createObjectURL(blob))
     },
 
     async finishRecording(recipeId) {
