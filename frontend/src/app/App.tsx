@@ -3,6 +3,7 @@ import { LanguageProvider } from '../i18n/LanguageProvider'
 import { Layout } from './Layout'
 import { Placeholder } from './Placeholder'
 import { HomePage } from '../home/HomePage'
+import { RecordSetupPage } from '../record/RecordSetupPage'
 
 export function AppRoutes() {
   return (
@@ -12,7 +13,7 @@ export function AppRoutes() {
       <Route path="/recipes/:id/cook" element={<Placeholder name="Let's start cooking" />} />
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/record" element={<Placeholder name="Record" />} />
+        <Route path="/record" element={<RecordSetupPage />} />
         <Route path="/recipes" element={<Placeholder name="Saved Recipes" />} />
         <Route path="/recipes/:id" element={<Placeholder name="Recipe" />} />
         <Route path="/recipes/:id/processing" element={<Placeholder name="Processing" />} />

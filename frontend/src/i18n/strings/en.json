@@ -16,5 +16,22 @@
   "home.how.2.body": "Every step with a photo from the video, her own words, and amounts you can actually measure.",
   "home.how.3.title": "Cook it like her",
   "home.how.3.body": "Annapurna guides you step by step and checks your pan against hers.",
-  "home.winter": "This winter, save the dishes that only come once a year."
+  "home.winter": "This winter, save the dishes that only come once a year.",
+  "setup.title": "Who is cooking today?",
+  "setup.lede": "Tell Annapurna a little about the dish and the cook.",
+  "setup.dish": "Dish name",
+  "setup.who": "Who is teaching",
+  "setup.name": "Teacher name",
+  "setup.namePlaceholder": "Her name, e.g. Kamla Devi",
+  "setup.relation": "Relation",
+  "setup.addPhoto": "Add photo",
+  "setup.photoAlt": "Photo of the cook",
+  "setup.language": "Annapurna listens in Hindi and English, and can switch between them mid-sentence.",
+  "setup.start": "Start with Annapurna",
+  "setup.needAll": "Add the dish name, her name and a photo to start.",
+  "camera.denied.title": "Annapurna can’t see the kitchen yet",
+  "camera.denied.body": "Allow camera and microphone for this site in your browser settings, then try again.",
+  "camera.unsupported.body": "This browser can’t record video. Open Andaaz Se in Chrome or Safari on your phone.",
+  "camera.failed.body": "The camera didn’t start. Close other apps using the camera and try again.",
+  "camera.retry": "Try again"
 }
