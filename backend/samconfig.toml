@@ -6,4 +6,4 @@ profile = "team"
 resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
-parameter_overrides = "SpeechRoleArn=arn:aws:iam::435665234944:role/andaaz-speech"
+parameter_overrides = "SpeechRoleArn=arn:aws:iam::435665234944:role/andaaz-speech FfmpegLayerArn=arn:aws:lambda:ap-south-1:360496494303:layer:andaaz-ffmpeg:1"
