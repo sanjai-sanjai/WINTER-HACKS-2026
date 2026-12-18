@@ -28,7 +28,7 @@ def _grab(video_path, sec, out_path):
 def handler(event, _ctx):
     rid = event["recipeId"]
     store, media = deps.store(), deps.media()
-    store.update(rid, stage="PICTURING")
+    store.update(rid, stage="PHOTOS")
     item = store.get(rid)
     frame_keys = {}
     with tempfile.TemporaryDirectory() as tmp:

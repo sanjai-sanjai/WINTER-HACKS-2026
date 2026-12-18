@@ -101,3 +101,13 @@ def test_analyze_video_bad_output_raises(fakes, monkeypatch):
     monkeypatch.setenv("BUCKET_NAME", "bkt")
     with pytest.raises(ValueError):
         analyze_video.handler({"recipeId": "r1", "videoKey": "videos/r1", "videoMime": "video/mp4"}, None)
+
+
+def test_pipeline_stage_names_match_frontend_contract():
+    import pathlib
+    import re
+    ts = (pathlib.Path(__file__).parents[2] / "frontend/src/api/types.ts").read_text(encoding="utf8")
+    allowed = set(re.search(r"PipelineStage = (.*)", ts).group(1).replace("'", "").replace(" ", "").split("|"))
+    src = "".join(p.read_text(encoding="utf8") for p in (pathlib.Path(__file__).parents[1] / "src").rglob("*.py"))
+    used = set(re.findall(r'stage="([A-Z]+)"', src))
+    assert used and used <= allowed, used - allowed
