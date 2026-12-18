@@ -8,6 +8,7 @@ import { RecordPage } from '../record/RecordPage'
 import { ProcessingPage } from '../recipes/ProcessingPage'
 import { RecipePage } from '../recipes/RecipePage'
 import { SavedRecipesPage } from '../recipes/SavedRecipesPage'
+import { RecipeBookPage } from '../recipe-book/RecipeBookPage'
 
 export function AppRoutes() {
   return (
@@ -21,7 +22,7 @@ export function AppRoutes() {
         <Route path="/recipes" element={<SavedRecipesPage />} />
         <Route path="/recipes/:id" element={<RecipePage />} />
         <Route path="/recipes/:id/processing" element={<ProcessingPage />} />
-        <Route path="/recipes/:id/book" element={<Placeholder name="Recipe book" />} />
+        <Route path="/recipes/:id/book" element={<RecipeBookPage />} />
       </Route>
     </Routes>
   )

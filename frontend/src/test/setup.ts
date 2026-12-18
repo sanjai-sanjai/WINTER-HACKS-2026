@@ -7,3 +7,14 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
 })
+
+// jsdom lacks IntersectionObserver (used by framer-motion whileInView).
+class IO {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return []
+  }
+}
+;(globalThis as unknown as { IntersectionObserver: unknown }).IntersectionObserver ??= IO

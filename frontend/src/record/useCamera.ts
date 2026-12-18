@@ -38,7 +38,7 @@ export function useCamera() {
     const v = videoRef.current
     if (v && stream && v.srcObject !== stream) {
       v.srcObject = stream
-      v.play().catch(() => {})
+      Promise.resolve().then(() => v.play()).catch(() => {})
     }
   }, [stream])
 

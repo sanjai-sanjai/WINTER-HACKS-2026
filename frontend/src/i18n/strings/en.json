@@ -68,5 +68,20 @@
   "recipe.whoTold": "Who told this recipe",
   "recipe.viewNote": "View recipe note",
   "recipe.startCooking": "Let's start cooking",
-  "recipe.openQuestions": "things to ask her later — open the recipe note to fill them in."
+  "recipe.openQuestions": "things to ask her later — open the recipe note to fill them in.",
+  "book.from": "From the kitchen of",
+  "book.ingredients": "Ingredients",
+  "book.estimate": "estimate",
+  "book.method": "Method",
+  "book.step": "Step",
+  "book.watch": "Watch this step",
+  "book.close": "Close",
+  "book.askTitle": "Ask {name} later",
+  "book.askBody": "Annapurna wasn’t sure about these. Ask her, type what she says, and the recipe updates.",
+  "book.askNone": "Nothing left to ask — this recipe is complete.",
+  "book.answerPlaceholder": "Her answer",
+  "book.update": "Update recipe",
+  "book.updating": "Updating…",
+  "book.updated": "Recipe updated",
+  "book.updateFailed": "The recipe didn’t update. Check your internet and try again."
 }
