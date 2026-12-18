@@ -9,3 +9,5 @@ __pycache__/
 *.pyc
 .superpowers/
 .DS_Store
+.venv/
+.pytest_cache/
