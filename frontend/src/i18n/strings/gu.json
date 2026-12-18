@@ -102,5 +102,8 @@
   "cook.done.title": "હો ગયા! 🎉",
   "cook.done.body": "તમે {name} જેવી રીતે રાઈસ બનાવી છે. તેને ફોટો ભેજો!",
   "cook.done.back": "રેસીપી પર પાછા જાઓ",
-  "recipe.translating": "અનુવાદ..."
+  "recipe.translating": "અનુવાદ...",
+  "live.listen.connecting": "Annapurna શરૂ કરી રહી છે શ્રવણ કરવા માટે…",
+  "live.listen.live": "Annapurna તેના શબ્દો શ્રવણ કરી રહી છે",
+  "live.listen.error": "Annapurna હાલમાં સાચી રીતે સુણી શકતી નથી — તે હજુ પણ દેખી રહી છે"
 }

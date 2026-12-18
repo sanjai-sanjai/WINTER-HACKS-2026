@@ -102,5 +102,8 @@
   "cook.done.title": "ہو گیا! 🎉",
   "cook.done.body": "آپ نے اس طرح کھانا پکایا جیسے {name} کرتا ہے۔ اس کو ایک تصویر بھیجیں!",
   "cook.done.back": "نسخہ پر واپس جائیں",
-  "recipe.translating": "ترجمہ..."
+  "recipe.translating": "ترجمہ...",
+  "live.listen.connecting": "Annapurna سننا شروع کر رہی ہے…",
+  "live.listen.live": "Annapurna اس کی باتیں سن رہی ہے",
+  "live.listen.error": "Annapurna ابھی سن نہیں سکتی — وہ ابھی بھی دیکھ رہی ہے"
 }

@@ -102,5 +102,8 @@
   "cook.done.title": "ಹೋ ಗಯಾ! 🎉",
   "cook.done.body": "ನೀವು ಅದನ್ನು {name} ಮಾಡುವ ವಿಧಾನದಲ್ಲಿ ತಯಾರಿಸಿದ್ದೀರಿ. ಅವಳಿಗೆ ಫೋಟೋ ಕಳುಹಿಸಿ!",
   "cook.done.back": "ಪಾಕವಿಧಾನಕ್ಕೆ ಹಿಂತಿರುಗಿ",
-  "recipe.translating": "ಅನುವಾದಿಸುವುದು..."
+  "recipe.translating": "ಅನುವಾದಿಸುವುದು...",
+  "live.listen.connecting": "Annapurna ಅಂದಾಜ್ ಸೆ ಕೇಳಲು ಪ್ರಾರಂಭಿಸಿದಿದ್ದಾಳೆ…",
+  "live.listen.live": "Annapurna ಅವಳ ಮಾತುಗಳನ್ನು ಕೇಳುತ್ತಿದ್ದಾಳೆ",
+  "live.listen.error": "Annapurna ಈಗಾಗಿ ಕೇಳಲು ಸಾಧ್ಯವಿಲ್ಲ — ಅವಳು ಇನ್ನೂ ನಾನಿ ದಾದಿ ನೋಡುತ್ತಿದ್ದಾಳೆ"
 }

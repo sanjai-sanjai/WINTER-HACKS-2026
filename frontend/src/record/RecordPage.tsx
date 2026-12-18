@@ -10,6 +10,7 @@ import { createObserveLoop } from '../live/observeLoop'
 import { shouldAskQuestion } from '../live/questionFilter'
 import { createSilenceDetector } from '../live/silence'
 import { speakText } from '../live/speak'
+import { useTranscribeStream } from '../live/useTranscribeStream'
 import { Button } from '../ui/Button'
 import { DetectionOverlay } from '../vision/DetectionOverlay'
 import { CameraErrorCard } from './CameraErrorCard'
@@ -29,15 +30,17 @@ type Phase = 'ready' | 'recording' | 'uploading' | 'uploadFailed'
 export interface TranscriptSource {
   takeDelta(): string
 }
-const NO_TRANSCRIPT: TranscriptSource = { takeDelta: () => '' }
 
-export function RecordPage({ transcript = NO_TRANSCRIPT }: { transcript?: TranscriptSource }) {
+export function RecordPage({ transcript }: { transcript?: TranscriptSource }) {
   const { draftId = '' } = useParams()
   const draft = useMemo(() => loadDraft(draftId), [draftId])
   const t = useT()
   const navigate = useNavigate()
   const cam = useCamera()
   const rec = useRecorder(cam.stream)
+  // Live listening via Amazon Transcribe Streaming (tests inject their own transcript source).
+  const listening = useTranscribeStream(cam.stream, rec.recording && !transcript)
+  const words: TranscriptSource = transcript ?? listening.source
 
   const [phase, setPhase] = useState<Phase>('ready')
   const [notes, setNotes] = useState<LiveNote[]>([])
@@ -89,7 +92,7 @@ export function RecordPage({ transcript = NO_TRANSCRIPT }: { transcript?: Transc
 
   // Take speech since the last call; the first reply after a question becomes its answer.
   const takeTranscriptDelta = useCallback(() => {
-    const delta = transcript.takeDelta()
+    const delta = words.takeDelta()
     const { qa, note } = captureAnswer(live.current.qa, delta, live.current.elapsed)
     if (note) {
       live.current.qa = qa
@@ -97,7 +100,7 @@ export function RecordPage({ transcript = NO_TRANSCRIPT }: { transcript?: Transc
       setQuestion(null)
     }
     return delta
-  }, [transcript, addNotes])
+  }, [words, addNotes])
 
   useEffect(() => {
     cam.start()
@@ -267,6 +270,15 @@ export function RecordPage({ transcript = NO_TRANSCRIPT }: { transcript?: Transc
                 transition={{ duration: 1.2, repeat: Infinity }}
               />
               {fmt(rec.elapsedSec)}
+              {listening.status !== 'off' && (
+                <span
+                  title={t(`live.listen.${listening.status}`)}
+                  aria-label={t(`live.listen.${listening.status}`)}
+                  className={`ml-1 text-base ${listening.status === 'live' ? '' : 'opacity-40'}`}
+                >
+                  {listening.status === 'error' ? '🔇' : '🎙️'}
+                </span>
+              )}
             </span>
             <button
               onClick={stop}

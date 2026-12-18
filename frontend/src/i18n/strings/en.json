@@ -102,5 +102,8 @@
   "cook.done.title": "Ho gaya! 🎉",
   "cook.done.body": "You cooked it the way {name} does. Send her a photo!",
   "cook.done.back": "Back to the recipe",
-  "recipe.translating": "Translating…"
+  "recipe.translating": "Translating…",
+  "live.listen.connecting": "Annapurna is starting to listen…",
+  "live.listen.live": "Annapurna is listening to her words",
+  "live.listen.error": "Annapurna can't hear right now — she is still watching"
 }
