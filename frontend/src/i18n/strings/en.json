@@ -33,5 +33,15 @@
   "camera.denied.body": "Allow camera and microphone for this site in your browser settings, then try again.",
   "camera.unsupported.body": "This browser can’t record video. Open Andaaz Se in Chrome or Safari on your phone.",
   "camera.failed.body": "The camera didn’t start. Close other apps using the camera and try again.",
-  "camera.retry": "Try again"
+  "camera.retry": "Try again",
+  "live.notes": "Annapurna’s notes",
+  "live.notesEmpty": "Start cooking and talking — notes will appear here as Annapurna learns.",
+  "live.intro": "Namaste! I’m Annapurna. Cook as you always do and talk me through it — I’ll ask if something isn’t clear.",
+  "live.start": "Start recording",
+  "live.stop": "Stop",
+  "live.uploading": "Saving the recording…",
+  "live.uploadFailed": "The recording didn’t upload. Check your internet and try again — your video is still here.",
+  "live.retryUpload": "Try upload again",
+  "live.longWarning": "2 minutes left — videos can be up to 12 minutes.",
+  "live.backToSetup": "Back"
 }

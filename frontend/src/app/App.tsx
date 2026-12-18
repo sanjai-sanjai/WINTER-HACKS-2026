@@ -4,12 +4,13 @@ import { Layout } from './Layout'
 import { Placeholder } from './Placeholder'
 import { HomePage } from '../home/HomePage'
 import { RecordSetupPage } from '../record/RecordSetupPage'
+import { RecordPage } from '../record/RecordPage'
 
 export function AppRoutes() {
   return (
     <Routes>
       {/* Full-screen camera experiences sit outside the nav layout */}
-      <Route path="/record/live/:draftId" element={<Placeholder name="Recording" />} />
+      <Route path="/record/live/:draftId" element={<RecordPage />} />
       <Route path="/recipes/:id/cook" element={<Placeholder name="Let's start cooking" />} />
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
