@@ -5,6 +5,7 @@ import type { Step } from '../api/types'
 import { useT } from '../i18n/LanguageProvider'
 import { useRecipe } from '../recipes/useRecipe'
 import { AskNaniPanel } from './AskNaniPanel'
+import { TranslatingChip } from '../recipes/TranslatingChip'
 
 const PAPER =
   'bg-paper bg-[repeating-linear-gradient(transparent,transparent_31px,rgba(94,125,58,0.13)_31px,rgba(94,125,58,0.13)_32px)] shadow-[inset_0_0_80px_rgba(139,90,43,0.18),0_20px_40px_-20px_rgba(43,29,20,0.45)]'
@@ -42,7 +43,7 @@ function StepClip({ src, step, onClose }: { src: string; step: Step; onClose(): 
 export function RecipeBookPage() {
   const { id = '' } = useParams()
   const t = useT()
-  const { recipe, error, replace } = useRecipe(id)
+  const { recipe, error, loading, replace } = useRecipe(id)
   const [clip, setClip] = useState<Step | null>(null)
 
   if (error) return <p className="p-10 text-center text-chilli">{t('recipe.notFound')}</p>
@@ -50,6 +51,7 @@ export function RecipeBookPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-3 py-6 sm:px-5">
+      <TranslatingChip show={loading} />
       <Link to={`/recipes/${recipe.id}`} className="text-sm font-medium text-chilli hover:underline">
         ← {recipe.dishName}
       </Link>

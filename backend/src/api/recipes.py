@@ -63,5 +63,5 @@ def get(event, _ctx):
     if lang != "en" and item.get("status") == "READY":
         from api.translate import translated_item
 
-        item = translated_item(item, lang)
+        item, lang = translated_item(item, lang)
     return respond(200, to_api(item, deps.media(), lang))

@@ -101,5 +101,6 @@
   "cook.voiceHint": "Say “aage” or “next” to move on, “dobara” to hear it again.",
   "cook.done.title": "Ho gaya! 🎉",
   "cook.done.body": "You cooked it the way {name} does. Send her a photo!",
-  "cook.done.back": "Back to the recipe"
+  "cook.done.back": "Back to the recipe",
+  "recipe.translating": "Translating…"
 }

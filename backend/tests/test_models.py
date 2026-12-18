@@ -28,3 +28,9 @@ def test_recipe_to_api_camel_case_and_presigned_urls():
 def test_hero_falls_back_to_teacher_photo():
     r = new_recipe("r1", "Halwa", "Kamla", "Nani", "video/webm", "t")
     assert to_summary(r, FakeMedia())["heroImageUrl"] == "https://get/teachers/r1"
+
+
+def test_new_recipe_has_empty_translations_map_for_nested_update():
+    r = new_recipe("r1", "Halwa", "Kamla", "Nani", "video/webm", "t")
+    assert r["translations"] == {}
+    assert "translations" not in to_api(r, FakeMedia(), "en")

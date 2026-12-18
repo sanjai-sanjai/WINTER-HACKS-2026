@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useT } from '../i18n/LanguageProvider'
 import { useRecipe } from './useRecipe'
+import { TranslatingChip } from './TranslatingChip'
 
 export function RecipePage() {
   const { id = '' } = useParams()
@@ -12,6 +13,7 @@ export function RecipePage() {
 
   return (
     <main className={`mx-auto max-w-3xl pb-10 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+      <TranslatingChip show={loading && !!recipe} />
       <div className="relative aspect-[4/3] overflow-hidden sm:mt-6 sm:aspect-[16/9] sm:rounded-3xl">
         <img src={recipe.heroImageUrl} alt={recipe.dishName} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/10 to-transparent" />

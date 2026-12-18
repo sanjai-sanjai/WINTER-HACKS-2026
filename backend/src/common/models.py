@@ -22,6 +22,7 @@ def new_recipe(rid, dish_name, teacher_name, teacher_relation, video_mime, creat
         "liveQA": [],
         "durationSec": 0,
         "version": 0,
+        "translations": {},
         "createdAt": created_at,
     }
 

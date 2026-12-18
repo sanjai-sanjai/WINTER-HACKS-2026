@@ -26,3 +26,9 @@ body {
   @apply bg-cream font-sans text-ink antialiased;
   -webkit-tap-highlight-color: transparent;
 }
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
