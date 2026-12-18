@@ -1,0 +1,69 @@
+{
+  "Comment": "Andaaz Se: recording -> transcript + video steps -> Strands recipe writer -> step photos -> READY",
+  "StartAt": "ListenAndWatch",
+  "States": {
+    "ListenAndWatch": {
+      "Type": "Parallel",
+      "ResultPath": "$.analysis",
+      "Branches": [
+        {
+          "StartAt": "StartTranscribe",
+          "States": {
+            "StartTranscribe": { "Type": "Task", "Resource": "${StartTranscribeArn}", "Next": "WaitTranscribe",
+              "Retry": [{ "ErrorEquals": ["States.TaskFailed"], "MaxAttempts": 2, "IntervalSeconds": 3 }] },
+            "WaitTranscribe": { "Type": "Wait", "Seconds": 15, "Next": "TranscribeStatus" },
+            "TranscribeStatus": { "Type": "Task", "Resource": "${TranscribeStatusArn}", "Next": "TranscribeDone?" },
+            "TranscribeDone?": {
+              "Type": "Choice",
+              "Choices": [
+                { "Variable": "$.status", "StringEquals": "COMPLETED", "Next": "CollectTranscript" },
+                { "Variable": "$.status", "StringEquals": "FAILED", "Next": "TranscribeFailed" }
+              ],
+              "Default": "WaitTranscribe"
+            },
+            "TranscribeFailed": { "Type": "Fail", "Error": "TranscriptionFailed", "Cause": "TranscriptionJob FAILED" },
+            "CollectTranscript": { "Type": "Task", "Resource": "${CollectTranscriptArn}", "End": true }
+          }
+        },
+        {
+          "StartAt": "AnalyzeVideo",
+          "States": {
+            "AnalyzeVideo": { "Type": "Task", "Resource": "${AnalyzeVideoArn}", "End": true,
+              "Retry": [{ "ErrorEquals": ["ThrottlingException", "ServiceUnavailableException", "ModelTimeoutException"], "MaxAttempts": 3, "IntervalSeconds": 10, "BackoffRate": 2 }] }
+          }
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "WriteRecipe"
+    },
+    "WriteRecipe": {
+      "Type": "Task",
+      "Resource": "${WriteRecipeArn}",
+      "Parameters": {
+        "recipeId.$": "$.recipeId",
+        "segments.$": "$.analysis[0].segments",
+        "videoSteps.$": "$.analysis[1].videoSteps"
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["States.TaskFailed"], "MaxAttempts": 1, "IntervalSeconds": 5 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "ExtractFrames"
+    },
+    "ExtractFrames": {
+      "Type": "Task",
+      "Resource": "${ExtractFramesArn}",
+      "Parameters": { "recipeId.$": "$.recipeId" },
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "Finalize"
+    },
+    "Finalize": { "Type": "Task", "Resource": "${FinalizeArn}", "End": true,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }] },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "${MarkFailedArn}",
+      "Parameters": { "recipeId.$": "$.recipeId", "error.$": "$.error" },
+      "Next": "Failed"
+    },
+    "Failed": { "Type": "Fail", "Error": "PipelineFailed" }
+  }
+}

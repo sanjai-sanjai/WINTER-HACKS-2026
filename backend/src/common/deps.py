@@ -40,3 +40,7 @@ def translate():
 
 def s3():
     return _client("s3")
+
+
+def transcribe():
+    return _client("transcribe")
