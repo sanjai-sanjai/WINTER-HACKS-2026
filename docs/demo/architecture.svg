@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b4636"/>
+    </marker>
+    <style>
+      .lane { fill:#fffaf3; stroke:#e7d6c3; stroke-width:2; }
+      .laneT { font-size:20px; font-weight:700; fill:#8a5a2b; letter-spacing:.5px; }
+      .box { fill:#ffffff; stroke:#d9c2a7; stroke-width:2; rx:14; }
+      .aws { fill:#fff4e5; stroke:#e8902a; stroke-width:2.5; rx:14; }
+      .t { font-size:21px; font-weight:700; fill:#2d2018; }
+      .s { font-size:16px; fill:#6b5444; }
+      .ln { stroke:#5b4636; stroke-width:2.5; fill:none; marker-end:url(#a); }
+      .lbl { font-size:15px; fill:#5b4636; font-style:italic; }
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#fbf3e9"/>
+
+  <text x="60" y="62" font-size="34" font-weight="800" fill="#2d2018">Andaaz Se on AWS</text>
+  <text x="372" y="62" font-size="22" fill="#8a5a2b">· everything in ap-south-1 (Mumbai)</text>
+  <text x="1354" y="61" font-size="16" fill="#6b5444">Orange = AWS service</text>
+  <rect x="1318" y="44" width="26" height="22" class="aws"/>
+
+  <!-- Phone -->
+  <rect x="60" y="110" width="300" height="740" rx="28" fill="#2d2018"/>
+  <rect x="76" y="126" width="268" height="708" rx="18" fill="#fffaf3"/>
+  <text x="210" y="172" text-anchor="middle" class="t">Phone app</text>
+  <text x="210" y="196" text-anchor="middle" class="s">React · hosted on</text>
+  <rect x="120" y="210" width="180" height="44" class="aws"/>
+  <text x="210" y="239" text-anchor="middle" class="t" font-size="19">AWS Amplify</text>
+  <rect x="96" y="290" width="228" height="96" class="box"/>
+  <text x="210" y="324" text-anchor="middle" class="t" font-size="19">Camera + mic</text>
+  <text x="210" y="348" text-anchor="middle" class="s">live outlines on the pan</text>
+  <text x="210" y="368" text-anchor="middle" class="s">(MediaPipe, in the browser)</text>
+  <rect x="96" y="410" width="228" height="70" class="box"/>
+  <text x="210" y="441" text-anchor="middle" class="t" font-size="19">Recipe book</text>
+  <text x="210" y="463" text-anchor="middle" class="s">steps, photos, her words</text>
+  <rect x="96" y="500" width="228" height="70" class="box"/>
+  <text x="210" y="531" text-anchor="middle" class="t" font-size="19">Cook-along</text>
+  <text x="210" y="553" text-anchor="middle" class="s">"aage" · Does mine look right?</text>
+  <rect x="96" y="590" width="228" height="70" class="box"/>
+  <text x="210" y="621" text-anchor="middle" class="t" font-size="19">10 Indian languages</text>
+  <text x="210" y="643" text-anchor="middle" class="s">one tap switcher</text>
+  <rect x="120" y="700" width="180" height="44" class="aws"/>
+  <text x="210" y="729" text-anchor="middle" class="t" font-size="19">API Gateway</text>
+  <text x="210" y="780" text-anchor="middle" class="s">all calls go through</text>
+  <text x="210" y="800" text-anchor="middle" class="s">the HTTP API + Lambda</text>
+
+  <!-- Lane 1: live -->
+  <rect x="420" y="110" width="1120" height="240" rx="20" class="lane"/>
+  <text x="444" y="146" class="laneT">1 · WHILE NANI COOKS</text>
+
+  <rect x="450" y="170" width="320" height="150" class="aws"/>
+  <text x="610" y="210" text-anchor="middle" class="t">Amazon Transcribe</text>
+  <text x="610" y="234" text-anchor="middle" class="s">Streaming, Hindi + English</text>
+  <text x="610" y="266" text-anchor="middle" class="s">hears her words live</text>
+  <text x="610" y="290" text-anchor="middle" class="s">(browser signs in via Cognito)</text>
+
+  <rect x="800" y="170" width="380" height="150" class="aws"/>
+  <text x="990" y="210" text-anchor="middle" class="t">Lambda → Amazon Bedrock</text>
+  <text x="990" y="234" text-anchor="middle" class="s">Nova 2 Lite, a frame every few seconds</text>
+  <text x="990" y="266" text-anchor="middle" class="s">names ingredients, writes notes,</text>
+  <text x="990" y="290" text-anchor="middle" class="s">asks when something is unclear</text>
+
+  <rect x="1210" y="170" width="300" height="150" class="aws"/>
+  <text x="1360" y="210" text-anchor="middle" class="t">Lambda → Amazon Polly</text>
+  <text x="1360" y="234" text-anchor="middle" class="s">Hindi voice (Kajal)</text>
+  <text x="1360" y="266" text-anchor="middle" class="s">Annapurna asks her</text>
+  <text x="1360" y="290" text-anchor="middle" class="s">questions out loud</text>
+
+  <!-- Lane 2: pipeline -->
+  <rect x="420" y="380" width="1120" height="290" rx="20" class="lane"/>
+  <text x="444" y="416" class="laneT">2 · AFTER "STOP": AWS STEP FUNCTIONS PIPELINE</text>
+
+  <rect x="450" y="440" width="170" height="120" class="aws"/>
+  <text x="535" y="482" text-anchor="middle" class="t">Amazon S3</text>
+  <text x="535" y="508" text-anchor="middle" class="s">video uploaded</text>
+  <text x="535" y="530" text-anchor="middle" class="s">straight from phone</text>
+
+  <rect x="660" y="440" width="190" height="120" class="aws"/>
+  <text x="755" y="476" text-anchor="middle" class="t">Transcribe</text>
+  <text x="755" y="500" text-anchor="middle" class="s">every word again,</text>
+  <text x="755" y="522" text-anchor="middle" class="s">with timestamps</text>
+  <text x="860" y="592" text-anchor="middle" class="lbl">Transcribe and Nova run side by side</text>
+
+  <rect x="870" y="440" width="190" height="120" class="aws"/>
+  <text x="965" y="476" text-anchor="middle" class="t">Bedrock Nova</text>
+  <text x="965" y="500" text-anchor="middle" class="s">watches the full</text>
+  <text x="965" y="522" text-anchor="middle" class="s">video, finds steps</text>
+
+  <rect x="1100" y="440" width="190" height="120" class="aws"/>
+  <text x="1195" y="476" text-anchor="middle" class="t">Strands agent</text>
+  <text x="1195" y="500" text-anchor="middle" class="s">on Nova writes the</text>
+  <text x="1195" y="522" text-anchor="middle" class="s">recipe + estimates</text>
+
+  <rect x="1330" y="440" width="180" height="120" class="aws"/>
+  <text x="1420" y="476" text-anchor="middle" class="t">Lambda</text>
+  <text x="1420" y="500" text-anchor="middle" class="s">+ ffmpeg cuts a</text>
+  <text x="1420" y="522" text-anchor="middle" class="s">photo per step</text>
+
+  <rect x="1100" y="590" width="410" height="60" class="aws"/>
+  <text x="1305" y="628" text-anchor="middle" class="t" font-size="19">DynamoDB recipe  +  S3 step photos</text>
+
+  <!-- Lane 3: read & cook -->
+  <rect x="420" y="700" width="1120" height="150" rx="20" class="lane"/>
+  <text x="444" y="736" class="laneT">3 · READING AND COOKING</text>
+  <rect x="450" y="752" width="500" height="76" class="aws"/>
+  <text x="700" y="784" text-anchor="middle" class="t">Amazon Translate</text>
+  <text x="700" y="810" text-anchor="middle" class="s">recipe in 10 Indian languages, cached</text>
+  <rect x="990" y="752" width="520" height="76" class="aws"/>
+  <text x="1250" y="784" text-anchor="middle" class="t">Lambda → Bedrock Nova</text>
+  <text x="1250" y="810" text-anchor="middle" class="s">"Does mine look right?" compares your pan with hers</text>
+
+  <!-- arrows -->
+  <path d="M344,330 C390,330 400,245 448,245" class="ln"/>
+  <path d="M770,245 L798,245" class="ln"/>
+  <path d="M1180,245 L1208,245" class="ln"/>
+  <path d="M344,370 C392,370 400,500 448,500" class="ln"/>
+  <path d="M620,500 L658,500" class="ln"/>
+  <path d="M1060,500 L1098,500" class="ln"/>
+  <path d="M1290,500 L1328,500" class="ln"/>
+  <path d="M1420,560 L1420,588" class="ln"/>
+  <path d="M344,625 C392,625 400,790 448,790" class="ln"/>
+  <path d="M344,545 C392,545 392,685 450,685 L955,685 C980,685 985,710 985,748" class="ln"/>
+</svg>
