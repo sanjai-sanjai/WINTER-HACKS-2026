@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { colorFor } from './colors'
 import { createDetector, toOverlayBox, type Detection, type Detector } from './objectDetector'
+import { createSegmenter, sameObject, type MaskedObject, type Segmenter } from './segmenter'
 
 const FRAME_MS = 1000 / 12 // detection rate; plenty for a cooking scene and kind to phone batteries
 
@@ -16,23 +17,33 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-function draw(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, dets: Detection[]) {
+/** A mask stays on screen this long, and only while the detector still sees its object in about the same place. */
+const MASK_TTL_MS = 6000
+
+function draw(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, dets: Detection[], masks: MaskedObject[]) {
   const { width: W, height: H } = ctx.canvas
   ctx.clearRect(0, 0, W, H)
+  const f = toOverlayBox({ x: 0, y: 0, w: video.videoWidth, h: video.videoHeight }, video.videoWidth, video.videoHeight, W, H)
   for (const d of dets) {
     const b = toOverlayBox(d.box, video.videoWidth, video.videoHeight, W, H)
     const color = colorFor(d.label)
-    // Soft glowing outline hugging the object
-    ctx.save()
-    roundRect(ctx, b.x, b.y, b.w, b.h, Math.min(28, b.w / 4, b.h / 4))
-    ctx.fillStyle = `${color}14`
-    ctx.fill()
-    ctx.shadowColor = color
-    ctx.shadowBlur = 10
-    ctx.lineWidth = 2.5
-    ctx.strokeStyle = color
-    ctx.stroke()
-    ctx.restore()
+    const mask = masks.find((o) => sameObject(o, d))
+    // Instance mask: the object cut out of the frame, tinted, with a solid outline
+    if (mask) ctx.drawImage(mask.canvas, f.x, f.y, f.w, f.h)
+    const masked = !!mask
+    // Soft glowing outline hugging the object (only while it has no mask yet)
+    if (!masked) {
+      ctx.save()
+      roundRect(ctx, b.x, b.y, b.w, b.h, Math.min(28, b.w / 4, b.h / 4))
+      ctx.fillStyle = `${color}14`
+      ctx.fill()
+      ctx.shadowColor = color
+      ctx.shadowBlur = 10
+      ctx.lineWidth = 2.5
+      ctx.strokeStyle = color
+      ctx.stroke()
+      ctx.restore()
+    }
     // Label pill centred on the top edge
     const text = cap(d.label)
     ctx.font = '600 15px Figtree, system-ui, sans-serif'
@@ -64,6 +75,7 @@ export function DetectionOverlay({
   useEffect(() => {
     if (!enabled) return
     let detector: Detector | null = null
+    let segmenter: Segmenter | null = null
     let raf = 0
     let last = 0
     let alive = true
@@ -73,6 +85,10 @@ export function DetectionOverlay({
         if (!alive) return d.close()
         detector = d
         setStatus('ready')
+        // Segmentation is a bonus on top of detection: if it can't load, the boxes stay.
+        createSegmenter(colorFor)
+          .then((s) => (alive ? (segmenter = s) : s.close()))
+          .catch(() => {})
         const loop = (t: number) => {
           raf = requestAnimationFrame(loop)
           const video = videoRef.current
@@ -85,7 +101,8 @@ export function DetectionOverlay({
           const ctx = canvas.getContext('2d')
           if (!ctx || !detector) return
           const dets = detector.detect(video, t)
-          draw(ctx, video, dets)
+          segmenter?.request(video, dets)
+          draw(ctx, video, dets, segmenter?.masks(MASK_TTL_MS) ?? [])
           onDetRef.current?.(dets)
         }
         raf = requestAnimationFrame(loop)
@@ -96,6 +113,7 @@ export function DetectionOverlay({
       alive = false
       cancelAnimationFrame(raf)
       detector?.close()
+      segmenter?.close()
     }
   }, [enabled, videoRef])
 

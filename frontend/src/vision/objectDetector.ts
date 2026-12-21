@@ -1,4 +1,6 @@
 
+import { SEGMENTER_MODEL_URL } from './segmenter'
+
 // Keep in step with the installed @mediapipe/tasks-vision version.
 const MEDIAPIPE_VERSION = '1.4.0'
 
@@ -74,4 +76,5 @@ export function toOverlayBox(box: Box, videoW: number, videoH: number, viewW: nu
 export function prewarmVision(): void {
   import('@mediapipe/tasks-vision').catch(() => {})
   fetch(MODEL_URL, { cache: 'force-cache' }).catch(() => {})
+  fetch(SEGMENTER_MODEL_URL, { cache: 'force-cache' }).catch(() => {})
 }
