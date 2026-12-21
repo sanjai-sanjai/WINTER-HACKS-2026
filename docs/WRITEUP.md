@@ -3,7 +3,7 @@
 *Winter Hacks 2026 · WeMakeDevs × AWS Builder Center*
 *Written the Amazon "Working Backwards" way: the customer first, then the press release, then the FAQ.*
 
-**Live app:** https://main.d3947eo65y6nse.amplifyapp.com · **Video:** _add YouTube link_ · **Code:** _add GitHub link_
+**Live app:** https://main.d3947eo65y6nse.amplifyapp.com · **Code:** https://github.com/sanjai-sanjai/WINTER-HACKS-2026
 
 ---
 
@@ -60,7 +60,7 @@ Winter makes it sharper: gajar ka halwa, pinni and til laddoo come once a year, 
 - "Does mine look right?" sends your photo and Nani's frame for that step to **Nova**, which says *looks right*, *not quite yet* or *gone a bit far*, and why.
 - The app is hosted on **AWS Amplify**. Everything runs in **ap-south-1 (Mumbai)**.
 
-Architecture diagram: [docs/demo/architecture.svg](demo/architecture.svg)
+Architecture diagram: [docs/architecture.svg](architecture.svg)
 
 ## 4. FAQ
 
@@ -113,7 +113,7 @@ Very little. Nova 2 Lite is one of Bedrock's cheapest models, the live outlines 
 - **Customer Obsession.** Annapurna asks instead of guessing, marks every estimate, and keeps Nani's own words.
 - **Bias for Action.** When our account couldn't use Bedrock, we didn't wait a day for support. We split the work across two accounts with a locked-down cross-account role, the same day.
 - **Dive Deep.** "The recipe couldn't be built" turned out to be Nova ignoring system prompts when video is attached. We found it by replaying the real failed recordings, step by step.
-- **Deliver Results.** Every real recording now becomes a saved recipe. There are 76 backend and 76 frontend tests, and a live link.
+- **Deliver Results.** Every real recording now becomes a saved recipe. There are 79 backend and 83 frontend tests, and a live link.
 
 ## AI tools we used
 
@@ -132,4 +132,4 @@ Very little. Nova 2 Lite is one of Bedrock's cheapest models, the live outlines 
 |---|---|
 | Claude Code (Claude Opus 5.5) | Brainstorming, design doc, build plan, frontend and backend code, tests, debugging, AWS deployment, demo script, README and this writeup |
 | Amazon Nova 2 Lite (via a build script) | Translating the app's own button and screen text into 10 Indian languages, reviewed by hand |
-| ChatGPT image generation | UI mockups used as the design reference, and the Annapurna and dish artwork cut from them _(team: confirm or correct this line)_ |
+| ChatGPT image generation | UI mockups used as the design reference, and the Annapurna and dish artwork cut from them |

@@ -1,17 +1,28 @@
+# Dependencies & builds
 node_modules/
 dist/
+backend/build/
+.aws-sam/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Environment & local secrets
 .env
 .env.*
 !.env.example
-.aws-sam/
-backend/build/
-__pycache__/
-*.pyc
-.superpowers/
-.DS_Store
-.venv/
-.pytest_cache/
-backend/build/
-.aws-sam/
 .env.local
+
+# OS & media
+.DS_Store
 *.mp4
+
+# Local tooling & internal scratch docs
+.claude/
+.superpowers/
+AWS_UI_REF/
+PROJECT_CONTEXT.md
+WINTER_HACKS_BRIEF.md
+docs/superpowers/
+docs/demo/DEMO_VIDEO_SCRIPT.md
