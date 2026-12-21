@@ -101,3 +101,20 @@ def test_speak_returns_base64_mp3_with_kajal(monkeypatch):
     assert resp["headers"]["Content-Type"] == "audio/mpeg"
     assert base64.b64decode(resp["body"]) == b"MP3DATA"
     assert fp.calls[0] == {"Text": "Nani, kitna ghee?", "VoiceId": "Kajal", "Engine": "neural", "LanguageCode": "hi-IN", "OutputFormat": "mp3"}
+
+
+def test_observe_keeps_only_food_in_ingredients(bedrock):
+    bedrock(json.dumps({"notes": [], "question": None, "ingredients": [
+        "Strainer", "Dal (Lentils)", "Pressure Cooker (Kooker)", "Ghee", "Metal Plate", "Kadhai"]}))
+    out = body_of(live.observe(req(), None))
+    assert out["ingredients"] == ["Dal (Lentils)", "Ghee"]
+
+
+def test_observe_keeps_food_measured_in_vessels(bedrock):
+    bedrock(json.dumps({"notes": [], "question": None, "ingredients": ["1 katori cheeni", "Sugar (1 cup)", "Steel Bowl"]}))
+    assert body_of(live.observe(req(), None))["ingredients"] == ["1 katori cheeni", "Sugar (1 cup)"]
+
+
+def test_prompt_asks_for_food_only_and_roman_hinglish_questions():
+    assert "never vessels" in live.SYSTEM
+    assert "Roman letters" in live.SYSTEM

@@ -1,5 +1,6 @@
 import base64
 import os
+import re
 
 from common import deps
 from common.http import body, error, respond
@@ -14,10 +15,28 @@ You see one camera frame and hear what she said in the last few seconds.
 Reply with ONLY a JSON object: {"notes":[{"text":string,"kind":"ingredient"|"technique"|"tip"}],"ingredients":[string],"question":string|null}
 Rules:
 - notes: at most 3, short English (under 12 words), keep Hindi cooking words as she says them (e.g. "thoda sa ghee — about 2 tbsp"). Only NEW facts not already in the notes list. Empty list if nothing new.
-- ingredients: every ingredient she NAMES in what she just said (Hindi or English, e.g. "doodh" -> "milk (doodh)") plus ingredients or vessels you can SEE right now (e.g. "grated carrot", "ghee", "kadhai").
+- ingredients: food only, never vessels, utensils or appliances (no pot, kadhai, tawa, cooker, plate, spoon, basket). Every ingredient she NAMES in what she just said (Hindi or English, e.g. "doodh" -> "milk (doodh)", "jeera" -> "cumin (jeera)") plus food you can SEE right now (e.g. "grated carrot", "ghee").
 - When she names an ingredient with an amount, also add a note of kind "ingredient" with her words, e.g. "Cheeni — 'ek katori' (about 1 cup)".
-- question: only when a real gap matters for a beginner — an unmeasured amount, a time, a flame level, or how to tell when it is done — and she is not already explaining it. One short, respectful Hinglish question addressed to Nani, e.g. "Nani, doodh kitni der tak pakana hai?". Otherwise null.
+- question: only when a real gap matters for a beginner — an unmeasured amount, a time, a flame level, or how to tell when it is done — and she is not already explaining it. One short, respectful Hinglish question addressed to Nani, written in Roman letters (never Devanagari), e.g. "Nani, doodh kitni der tak pakana hai?". Otherwise null.
 - Never invent quantities as facts; say "about" for estimates."""
+
+
+# Safety net for the rule above: the camera labels vessels already, the list is for food.
+UTENSILS = {
+    "pot", "pan", "kadhai", "kadai", "karahi", "tawa", "cooker", "kooker", "strainer", "sieve", "plate", "thali",
+    "basket", "bowl", "katori", "spoon", "ladle", "spatula", "knife", "tandoor", "stove", "burner", "bucket", "cup",
+    "glass", "jar", "vessel", "utensil", "whisk", "board", "oven", "belan", "chakla", "grater", "mortar", "pestle",
+}
+
+
+DESCRIBERS = {"metal", "steel", "iron", "pressure", "clay", "wooden", "small", "big", "large", "non", "stick", "frying", "cooking", "hot", "empty", "a", "the"}
+
+
+def _is_food(item):
+    """A vessel is a name made only of vessel words ("Metal Plate", "Pressure Cooker (Kooker)"); "1 katori cheeni" is food."""
+    name = item.split("(")[0].lower()
+    words = [w for w in re.findall(r"[a-z]+", name) if w not in DESCRIBERS]
+    return not words or not all(w in UTENSILS or w.rstrip("s") in UTENSILS for w in words)
 
 
 def _clean(raw, allow_question):
@@ -28,7 +47,7 @@ def _clean(raw, allow_question):
         for n in raw.get("notes") or []
         if isinstance(n, dict) and n.get("kind") in NOTE_KINDS and str(n.get("text", "")).strip()
     ][:3]
-    ingredients = [str(i).strip()[:40] for i in raw.get("ingredients") or [] if str(i).strip()][:5]
+    ingredients = [str(i).strip()[:40] for i in raw.get("ingredients") or [] if str(i).strip() and _is_food(str(i))][:5]
     q = raw.get("question")
     question = str(q).strip()[:200] if allow_question and isinstance(q, str) and q.strip() else None
     return {"notes": notes, "ingredients": ingredients, "question": question}
