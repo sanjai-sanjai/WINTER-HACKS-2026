@@ -14,3 +14,4 @@ __pycache__/
 backend/build/
 .aws-sam/
 .env.local
+*.mp4
